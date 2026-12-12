@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blackjack</title>
 <style>
-  :root { --flip: .4s; }
+  :root { --flip: .4s; --cw: 74px; --ch: 106px; --overlap: -30px; }
+  html { -webkit-text-size-adjust: 100%; }
+  button { touch-action: manipulation; }
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh; font-family: Georgia, serif; color: #fff;
@@ -24,9 +26,10 @@
   }
 
   /* shoe + count */
-  #shoeWrap { position: absolute; top: 12px; right: 14px; text-align: center; font-size: .75rem; }
+  #topRow { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 3; }
+  #shoeWrap { text-align: center; font-size: .75rem; }
   #shoe {
-    width: 74px; height: 106px; border-radius: 8px; border: 3px solid #fff;
+    width: var(--cw); height: var(--ch); border-radius: 8px; border: 3px solid #fff;
     background: repeating-linear-gradient(45deg,#1d3f9c,#1d3f9c 6px,#2a56d0 6px,#2a56d0 12px);
     box-shadow: 3px 3px 0 #0d2260, 6px 6px 0 #0a1a4a, 0 6px 12px rgba(0,0,0,.5);
   }
@@ -34,7 +37,7 @@
   @keyframes shake { 0%{transform:translateX(0)} 25%{transform:translateX(-6px) rotate(-3deg)} 75%{transform:translateX(6px) rotate(3deg)} 100%{transform:translateX(0)} }
   #shoeInfo { margin-top: 10px; opacity: .9; }
   #countBox {
-    position: absolute; top: 12px; left: 14px; background: rgba(0,0,0,.35);
+    background: rgba(0,0,0,.35);
     border-radius: 10px; padding: 8px 12px; font-size: .9rem; line-height: 1.5; min-width: 150px;
   }
   #countBox b { font-size: 1.1rem; }
@@ -43,9 +46,9 @@
   .area h2 { margin: 0 0 6px; font-size: .95rem; font-weight: normal; opacity: .9; }
   #dealerArea { padding-top: 6px; min-height: 150px; }
   .cards { display: flex; justify-content: center; min-height: 106px; }
-  .cards .card + .card { margin-left: -30px; }
+  .cards .card + .card { margin-left: var(--overlap); }
 
-  .card { position: relative; width: 74px; height: 106px; perspective: 600px; flex: 0 0 auto; }
+  .card { position: relative; width: var(--cw); height: var(--ch); perspective: 600px; flex: 0 0 auto; }
   .card .inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform var(--flip); }
   .card.down .inner { transform: rotateY(180deg); }
   .card .face, .card .back { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 8px; box-shadow: 0 3px 8px rgba(0,0,0,.55); }
@@ -111,6 +114,45 @@
   #settings label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   #settings select { padding: 4px; font-size: .9rem; }
   #settingsNote { font-size: .8rem; opacity: .75; margin-top: 8px; }
+
+  /* ---------- phones ---------- */
+  @media (max-width: 640px) {
+    :root { --cw: 56px; --ch: 80px; --overlap: -24px; }
+    body { padding: 6px; }
+    h1 { font-size: 1.2rem; letter-spacing: 2px; }
+    #rulesSummary { font-size: .7rem; width: 100%; }
+    #table { padding: 8px 6px 10px; border-width: 4px; border-radius: 16px; min-height: 0; }
+    #topRow { position: static; margin-bottom: 4px; }
+    #countBox { font-size: .75rem; padding: 5px 8px; min-width: 0; line-height: 1.35; }
+    #countBox b { font-size: .9rem; }
+    #shoeWrap { font-size: .65rem; }
+    #shoe { box-shadow: 2px 2px 0 #0d2260, 4px 4px 0 #0a1a4a; }
+    #dealerArea { min-height: 110px; padding-top: 0; }
+    .cards { min-height: var(--ch); }
+    .card .face { font-size: .85rem; padding: 3px 4px; }
+    .card .face .pip { font-size: 1.4rem; }
+    #message { font-size: 1.05rem; min-height: 1.5rem; margin: 2px 0; }
+    #hint { font-size: .9rem; min-height: 1.3rem; padding: 0 4px; }
+    #playerHands { gap: 6px; min-height: 140px; }
+    .handBox { padding: 4px 4px 6px; }
+    .handBox .label { font-size: .8rem; min-height: 1.1rem; }
+    .badge { font-size: .75rem; padding: 3px 8px; top: 16px; }
+    #bottom { flex-direction: column; align-items: stretch; margin-top: 18px; gap: 8px; }
+    #spacer { display: none; }
+    #bankBox { min-width: 0; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+    #bankBox .title { margin: 0; font-size: .95rem; }
+    #bankRack { min-height: 0; }
+    #center { min-width: 0; }
+    #betSpot { width: 110px; height: 78px; margin-bottom: 6px; }
+    #betSpot .tip { top: 28px; }
+    .controls { gap: 6px; }
+    #playControls button { flex: 1 1 28%; padding: 12px 4px; }
+    #betControls .controls button:not(.chipbtn) { flex: 1 1 28%; padding: 12px 4px; }
+    button.chipbtn, button.chipbtn .chipd { width: 46px; height: 46px; }
+    button.chipbtn .chipd { font-size: .85rem; }
+    details { padding: 8px 10px; }
+    #settings { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
@@ -121,8 +163,10 @@
   </header>
 
   <div id="table">
-    <div id="countBox"></div>
-    <div id="shoeWrap"><div id="shoe"></div><div id="shoeInfo"></div></div>
+    <div id="topRow">
+      <div id="countBox"></div>
+      <div id="shoeWrap"><div id="shoe"></div><div id="shoeInfo"></div></div>
+    </div>
 
     <div class="area" id="dealerArea">
       <h2>Dealer <span id="dealerScore"></span></h2>
@@ -162,7 +206,7 @@
           <button id="hintBtn">Hint</button>
         </div>
       </div>
-      <div style="min-width:220px"></div>
+      <div id="spacer" style="min-width:220px"></div>
     </div>
   </div>
 
@@ -433,14 +477,15 @@ function updateUI() {
   $('chipsTotal').textContent = fmt(chips - pb);
   $('betAmt').textContent = fmt(pb);
   $('betTip').style.display = pb ? 'none' : '';
-  const rack = $('bankRack'); rack.innerHTML = ''; rack.appendChild(chipStack(chips - pb, 40, 10));
-  const bs = $('betStack'); bs.innerHTML = ''; if (pb) bs.appendChild(chipStack(pb, 34, 8));
+  const narrow = window.matchMedia('(max-width: 640px)').matches;
+  const rack = $('bankRack'); rack.innerHTML = ''; rack.appendChild(chipStack(chips - pb, narrow ? 28 : 40, narrow ? 6 : 10));
+  const bs = $('betStack'); bs.innerHTML = ''; if (pb) bs.appendChild(chipStack(pb, narrow ? 26 : 34, narrow ? 6 : 8));
 
   // dealer + hands
   $('dealerScore').textContent = scoreLabel(dealer.cards) ? '(' + scoreLabel(dealer.cards) + ')' : '';
   hands.forEach((h, i) => {
     h.labelEl.textContent = scoreLabel(h.cards);
-    h.betEl.innerHTML = ''; h.betEl.appendChild(chipStack(h.bet, 26, 6));
+    h.betEl.innerHTML = ''; h.betEl.appendChild(chipStack(h.bet, narrow ? 20 : 26, 5));
     h.box.classList.toggle('active', phase === 'play' && i === active);
   });
 
@@ -663,6 +708,8 @@ function readSettings() {
 }
 document.querySelectorAll('#settings select').forEach(s => s.addEventListener('change', readSettings));
 $('resetBank').addEventListener('click', () => { chips = rules.start; pendingChips = []; lastBet = 0; saveState(); setMsg('Bankroll reset to $' + chips + '.'); updateUI(); });
+
+window.addEventListener('resize', () => updateUI());
 
 // start
 dealer.cardsEl = $('dealerCards');
