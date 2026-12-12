@@ -142,6 +142,18 @@
   button.chipbtn:hover:not(:disabled) { transform: translateY(-3px); }
   .hintbtn { background: linear-gradient(#fff0a8, #ffe27a); }
 
+  /* action buttons: one color each so they are easy to tell apart */
+  #hit, #stand, #double, #split, #surrender, #insTake, #deal { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
+  #hit       { background: linear-gradient(#3fbf63, #23893f); box-shadow: 0 2px 0 #145a28; }
+  #stand     { background: linear-gradient(#e85a5a, #bb2d2d); box-shadow: 0 2px 0 #7c1717; }
+  #double    { background: linear-gradient(#4b94ec, #2764b8); box-shadow: 0 2px 0 #153d78; }
+  #split     { background: linear-gradient(#a56ae0, #7239b3); box-shadow: 0 2px 0 #471f75; }
+  #surrender { background: linear-gradient(#9aa3ad, #6b737d); box-shadow: 0 2px 0 #3e444b; }
+  #insTake   { background: linear-gradient(#4b94ec, #2764b8); box-shadow: 0 2px 0 #153d78; }
+  #deal      { background: linear-gradient(#3fbf63, #23893f); box-shadow: 0 2px 0 #145a28; }
+  #hit:active:not(:disabled), #stand:active:not(:disabled), #double:active:not(:disabled), #split:active:not(:disabled),
+  #surrender:active:not(:disabled), #insTake:active:not(:disabled), #deal:active:not(:disabled) { box-shadow: 0 1px 0 rgba(0,0,0,.6); }
+
   /* ---------- panels ---------- */
   details { margin-top: 12px; background: rgba(255,255,255,.08); border-radius: 10px; padding: 8px 14px; }
   summary { cursor: pointer; font-weight: bold; }
