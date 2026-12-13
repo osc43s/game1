@@ -1698,7 +1698,15 @@ const TALK = {
   vegas: { lang: 'en-US', rate: 1.05, pitch: 1.1,
     win: ['Jackpot, baby!', 'Winner, winner, chicken dinner!', 'Lady Luck is smiling on you!', 'We got a high roller!'],
     lose: ['The house always wins, my friend.', 'What happens in Vegas stays in Vegas.', 'Shake it off. The night is young!'],
-    dumb: ['Are you kidding me? Who hits on that?', 'Come on, play the odds, buddy!', 'Ouch. The pit boss is laughing at you.'] },
+    dumb: ['Are you kidding me? Who hits on that?', 'Come on, play the odds, buddy!', 'Ouch. The pit boss is laughing at you.'],
+    good: ["Now that's a smart play, my friend.", "You've done this before, haven't you?"],
+    push: ["Push! Nobody loses, nobody wins.", "Ties don't count. Deal 'em again!"] },
+  atlantic: { lang: 'en-US', rate: 1.0, pitch: 1.0,       // Jersey Shore / boardwalk flavour (owner approved the draft)
+    win: ['Ayyy, look at you!', "Now that's what I'm talkin' about!", 'Jersey luck, baby!', 'Ya got the touch, pal.'],
+    lose: ["Aw, that's the shore for ya.", 'Fuhgeddaboudit.', 'Tough break, pal. Go grab a slice.', 'The tide goes out, the tide comes in.'],
+    dumb: ["Whaddaya doin'?!", "Ya killin' me here!", 'Are ya serious right now?', 'Who taught you to play, a seagull?'],
+    good: ["Now ya cookin', pal.", "That's the smart play, my friend."],
+    push: ['Eh, nobody wins, nobody loses.', 'Call it a wash, pal.'] },
   montecarlo: { lang: 'fr-FR', rate: 0.95, pitch: 1.0,
     win: [['Bravo! (Well done!)', 'Bravo !'], ['Magnifique!', 'Magnifique !'], ['Formidable!', 'Formidable !']],
     lose: [['Quel dommage... (What a shame)', 'Quel dommage.'], ["C'est la vie. (That's life)", "C'est la vie."], ['Pas de chance... (No luck)', 'Pas de chance.']],
@@ -1718,7 +1726,7 @@ if ('speechSynthesis' in window) { loadVoices(); try { speechSynthesis.onvoicesc
 const VOICE_PREFS = {
   london: ['Ryan', 'Sonia', 'Daniel', 'Libby', 'Arthur', 'Oliver'], neworleans: ['Guy', 'Davis', 'Alex', 'Fred', 'Aaron', 'David'],
   biloxi: ['Guy', 'Davis', 'Alex', 'Fred', 'Aaron', 'David'], westwest: ['Guy', 'Davis', 'Fred', 'Alex', 'David', 'Mark'],
-  vegas: ['Guy', 'Aria', 'Jenny', 'Aaron', 'Alex'], montecarlo: ['Henri', 'Denise', 'Remy', 'Thomas', 'Eloise', 'Paul', 'Julie']
+  vegas: ['Guy', 'Aria', 'Jenny', 'Aaron', 'Alex'], atlantic: ['Guy', 'Davis', 'Aaron', 'Alex', 'David'], montecarlo: ['Henri', 'Denise', 'Remy', 'Thomas', 'Eloise', 'Paul', 'Julie']
 };
 function voiceScore(v, lang, key) {
   const l = (v.lang || '').replace('_', '-').toLowerCase(), want = lang.toLowerCase(); let s = 0;
