@@ -1475,7 +1475,7 @@ async function deal() {
   const pb = betTotal();
   if (phase !== 'bet' || pb < rules.minBet || pb > chips) return;
   phase = 'busy'; lastBet = pb; chips -= pb; pendingChips = [];
-  insTaken = 0; insNet = 0; talkRound = { said: 0, dumb: 0, result: false };
+  insTaken = 0; insNet = 0; talkRound = { said: 0, dumb: 0, result: false }; resetTalk();
   clearTable(); setMsg(''); updateUI();
 
   if (needShuffle || cutReached()) await shuffleShoe();
@@ -1642,9 +1642,10 @@ async function settle() {
   stats.net += net;
   setMsg(net > 0 ? 'You won $' + fmt(net) + '!' : net < 0 ? 'You lost $' + fmt(-net) + '.' : 'Even - no money changes hands.');
   sfx(sawBJ ? 'bj' : net > 0 ? 'win' : net < 0 ? 'lose' : 'push');
-  if (net > 0) setTimeout(() => talk('win', sawBJ ? 1 : 0.85), 900);                    // let the jingle play first
-  else if (net < 0 && !talkRound.result && talkRound.dumb === 0) setTimeout(() => talk('lose', 0.7), 900);   // skip if a bust already got its line, or we already scolded
-  else if (net === 0 && allPush && insNet === 0) setTimeout(() => talk('push', 0.85), 900);   // a tied hand gets its own line (and no win/lose jingle)
+  clearTimeout(talkResultTimer);
+  if (net > 0) talkResultTimer = setTimeout(() => talk('win', sawBJ ? 1 : 0.85), 900);                    // let the jingle play first
+  else if (net < 0 && !talkRound.result && talkRound.dumb === 0) talkResultTimer = setTimeout(() => talk('lose', 0.7), 900);   // skip if a bust already got its line, or we already scolded
+  else if (net === 0 && allPush && insNet === 0) talkResultTimer = setTimeout(() => talk('push', 0.85), 900);   // a tied hand gets its own line (and no win/lose jingle)
   active = -1; phase = 'bet';
   if (chips < rules.minBet) {
     chips = rules.start;
@@ -1775,46 +1776,68 @@ function primeTalkAudio() {
   } catch (e) { a._primed = false; }
 }
 let clipToken = 0;
-function playClip(file, onFail, volume) {
+function playClip(file, onFail, volume, onEnd) {
   const a = getTalkAudio(); if (!a) { onFail(); return; }
   // Only a clip that is still the current line may fall back to the computer voice. A clip that was merely replaced by a newer line
   // ("interrupted") must not speak, or the old line would talk over the new one.
   const token = ++clipToken, fail = () => { duckAmbient(false); if (token === clipToken) onFail(); };
   try {
     a.pause(); a.muted = false; a.volume = Math.max(0, Math.min(1, volume === undefined ? 1 : volume)); curClip = a;
-    a.onplay = () => duckAmbient(true); a.onended = () => { duckAmbient(false); if (curClip === a) curClip = null; }; a.onerror = fail;
+    a.onplay = () => duckAmbient(true); a.onended = () => { duckAmbient(false); if (curClip === a) curClip = null; if (token === clipToken && onEnd) onEnd(); }; a.onerror = fail;
     a.src = 'voices/' + file;
     const p = a.play(); if (p && p.catch) p.catch(err => { if (err && err.name === 'AbortError') return; fail(); });
   } catch (e) { fail(); }
 }
+// The caption stays up while the line is being said, then lingers a moment (see sayLine); hideCaption() clears it at once.
 function showCaption(text) {
-  const el = $('talk'); el.textContent = '“' + text + '”'; el.classList.add('on');
-  clearTimeout(talkTimer); talkTimer = setTimeout(() => el.classList.remove('on'), 6500);
+  const el = $('talk'); el.textContent = '“' + text + '”'; el.classList.add('on'); clearTimeout(talkTimer);
+}
+function hideCaption(afterMs) {
+  clearTimeout(talkTimer);
+  if (!afterMs) $('talk').classList.remove('on'); else talkTimer = setTimeout(() => $('talk').classList.remove('on'), afterMs);
 }
 function ambLevel() { return (AMB_VOL[rules.ambVol] || 0.7) * (AMB_TRIM[THEMES[rules.theme].amb] || 1); }
 const TUNE_RATE = { slow: 0.8, normal: 1, fast: 1.2 }, TUNE_PITCH = { low: 0.8, normal: 1, high: 1.2 };
-function speak(text, set, key) {
-  if (!('speechSynthesis' in window)) return;
+function speak(text, set, key, onEnd) {
+  if (!('speechSynthesis' in window)) { if (onEnd) onEnd(); return; }
   try {
     const tune = (rules.tunes && rules.tunes[key]) || {};
     const u = new SpeechSynthesisUtterance(text); u.lang = set.lang; u.volume = 1;
     u.rate = (set.rate || 1) * (TUNE_RATE[tune.rate] || 1); u.pitch = (set.pitch || 1) * (TUNE_PITCH[tune.pitch] || 1);
     const chosen = rules.voices && rules.voices[key] && ttsVoices.find(x => x.voiceURI === rules.voices[key]);   // a voice the player picked for this city
     const v = chosen || pickVoice(set.lang, key); if (v) { u.voice = v; if (chosen) u.lang = v.lang; }
-    u.onstart = () => duckAmbient(true); u.onend = () => duckAmbient(false); u.onerror = () => duckAmbient(false);
+    u.onstart = () => duckAmbient(true); u.onend = () => { duckAmbient(false); if (onEnd) onEnd(); }; u.onerror = () => { duckAmbient(false); if (onEnd) onEnd(); };
     if (speechSynthesis.speaking) speechSynthesis.cancel();
     speechSynthesis.speak(u);
-  } catch (e) {}
+  } catch (e) { if (onEnd) onEnd(); }
 }
 // show one line's caption and say it (a recorded clip if there is one, otherwise the device voice)
+// Lines never cut each other off: if one is still being said, the next waits its turn (only the newest waiting line is kept).
+let talkPlaying = false, talkPending = null, talkLineId = 0, talkSafety = null, talkResultTimer = null;
 function sayLine(set, key, cat, idx) {
+  const item = { set, key, cat, idx };
+  if (talkPlaying) talkPending = item; else startLine(item);
+}
+function startLine(item) {
+  const { set, key, cat, idx } = item, id = ++talkLineId; talkPlaying = true; talkPending = null; clearTimeout(talkSafety);
   const line = set[cat][idx], cap = Array.isArray(line) ? line[0] : line, say = Array.isArray(line) ? line[1] : line;
   showCaption(cap);
-  if (rules.talk !== 'voice') return;
+  const done = () => {
+    if (id !== talkLineId) return;
+    clearTimeout(talkSafety); hideCaption(1200);                     // caption lingers briefly after the voice stops
+    setTimeout(() => { const n = talkPending; talkPending = null; if (n) startLine(n); else talkPlaying = false; }, 350);
+  };
+  if (rules.talk !== 'voice') { talkSafety = setTimeout(done, Math.min(4500, 1800 + cap.length * 55)); return; }   // captions only: time it to the text
+  talkSafety = setTimeout(done, 9000);                               // safety net in case a voice never reports it has finished
   stopTalk();
   // a manifest entry is either "file.mp3" or { "file": "file.mp3", "volume": 0.6 } (volume 0 to 1 evens out loud clips)
-  const entry = clipManifest[key + '/' + cat + idx], clip = entry && (typeof entry === 'string' ? { file: entry } : entry), tts = () => speak(say, set, key);
-  if (clip && clip.file && typeof Audio !== 'undefined') playClip(clip.file, tts, clip.volume); else tts();
+  const entry = clipManifest[key + '/' + cat + idx], clip = entry && (typeof entry === 'string' ? { file: entry } : entry), tts = () => speak(say, set, key, done);
+  if (clip && clip.file && typeof Audio !== 'undefined') playClip(clip.file, tts, clip.volume, done); else tts();
+}
+// a new hand starts clean: stop talking, drop anything waiting, and clear the caption
+function resetTalk() {
+  clearTimeout(talkResultTimer); clearTimeout(talkSafety); talkPending = null; talkPlaying = false; talkLineId++;
+  stopTalk(); duckAmbient(false); hideCaption(0);
 }
 // cat: 'win' | 'lose' | 'push' (how a hand ended) or 'dumb' | 'good' (comment on a decision).  Returns true if a line was shown.
 // Rules: a questionable move always gets a reaction; praise ("good") is rare and at most once per hand; results (win/lose/push) are only
@@ -1855,7 +1878,7 @@ function buildVoiceRows() {
       if (vs.value) rules.voices[key] = vs.value; else delete rules.voices[key];
       rules.tunes[key] = { rate: rs.value, pitch: ps.value }; saveState(); };
     [vs, rs, ps].forEach(s => s.addEventListener('change', save));
-    test.addEventListener('click', () => { save(); const sv = rules.talk; if (sv !== 'voice') rules.talk = 'voice'; sayLine(set, key, 'dumb', Math.floor(Math.random() * set.dumb.length)); rules.talk = sv; });
+    test.addEventListener('click', () => { save(); const sv = rules.talk; if (sv !== 'voice') rules.talk = 'voice'; resetTalk(); sayLine(set, key, 'dumb', Math.floor(Math.random() * set.dumb.length)); rules.talk = sv; });
     box.appendChild(row);
   });
 }
