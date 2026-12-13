@@ -13,37 +13,57 @@
 <meta name="apple-mobile-web-app-title" content="Blackjack">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-  :root { --flip: .4s; --cw: 74px; --ch: 106px; --overlap: -30px; }
+  :root { --flip: .4s; --cw: 74px; --ch: 106px; --overlap: -14px;
+    /* theme variables (Las Vegas defaults; JS swaps these per theme) */
+    --bg-a: #0d3b26; --bg-b: #051a10; --bg-extra: linear-gradient(transparent, transparent); --title: #f5deb3;
+    --felt-in: rgba(40,150,90,.55); --felt-out: rgba(5,40,22,.55); --felt-base: #14683e;
+    --rail-a: #7a4a23; --rail-b: #3b220d; --rail-c: #2e1a09; --trim: rgba(255,226,122,.28);
+    --felt-text: rgba(255,226,122,.55); --accent: #ffe27a; --spot: rgba(255,226,122,.4);
+    --back: repeating-linear-gradient(45deg,#1d3f9c 0 6px,#2a56d0 6px 12px);
+    --face-a: #fff; --face-b: #efece3; --suit-red: #c0182b; --suit-black: #111; --face-edge: #bbb; --back-edge: #fff;
+    --font-title: Georgia, serif; --title-shadow: 0 2px 4px #000; --sky: none;
+    --felt-pattern: repeating-radial-gradient(circle at 17% 23%, rgba(255,255,255,.025) 0 1px, transparent 1px 4px);
+  }
   html { -webkit-text-size-adjust: 100%; }
   * { box-sizing: border-box; }
   button { touch-action: manipulation; }
   body {
     margin: 0; min-height: 100vh; font-family: Georgia, serif; color: #fff;
-    background: radial-gradient(ellipse at top, #0d3b26, #051a10); padding: 14px; display: flex; justify-content: center;
+    background: var(--bg-extra), radial-gradient(ellipse at top, var(--bg-a), var(--bg-b)); background-attachment: fixed;
+    padding: 14px; display: flex; justify-content: center;
   }
   #app { width: 100%; max-width: 1000px; min-width: 0; }
   header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; }
-  h1 { margin: 0; letter-spacing: 3px; font-size: 1.6rem; color: #f5deb3; text-shadow: 0 2px 4px #000; }
-  #headRight { display: flex; align-items: center; gap: 10px; }
+  h1 { margin: 0; letter-spacing: 3px; font-size: 1.6rem; color: var(--title); text-shadow: var(--title-shadow); font-family: var(--font-title); }
+  #headRight { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   #rulesSummary { font-size: .85rem; opacity: .8; }
-  #soundBtn { padding: 4px 10px; font-size: 1.1rem; background: rgba(255,255,255,.15); color: #fff; }
+  #soundBtn, #ambBtn { padding: 4px 10px; font-size: 1.1rem; background: rgba(255,255,255,.15); color: #fff; box-shadow: none; }
+  #ambBtn.on { background: rgba(255,226,122,.35); }
+  #themeSel { padding: 5px 6px; font-size: .9rem; border-radius: 6px; font-family: inherit; max-width: 150px; }
 
   /* ---------- table ---------- */
   #table {
     position: relative; margin-top: 8px; padding: 16px 12px 14px; border-radius: 26px;
     background:
-      radial-gradient(ellipse at center, rgba(40,150,90,.55), rgba(5,40,22,.55) 85%),
-      repeating-radial-gradient(circle at 17% 23%, rgba(255,255,255,.025) 0 1px, transparent 1px 4px),
-      #14683e;
+      radial-gradient(ellipse at center, var(--felt-in), var(--felt-out) 85%),
+      var(--felt-pattern),
+      var(--felt-base);
+    isolation: isolate;
     border: 9px solid transparent;
-    border-image: linear-gradient(135deg, #7a4a23, #3b220d 45%, #7a4a23 55%, #2e1a09) 1;
+    border-image: linear-gradient(135deg, var(--rail-a), var(--rail-b) 45%, var(--rail-a) 55%, var(--rail-c)) 1;
     box-shadow: inset 0 0 50px rgba(0,0,0,.6), 0 10px 30px rgba(0,0,0,.6);
     min-height: 660px;
   }
   #table::before { /* gold inner line */
-    content: ''; position: absolute; inset: 6px; border: 1px solid rgba(255,226,122,.28); border-radius: 18px; pointer-events: none;
+    content: ''; position: absolute; inset: 6px; border: 1px solid var(--trim); border-radius: 18px; pointer-events: none;
   }
-  #felt { position: absolute; top: 14px; left: 0; right: 0; text-align: center; pointer-events: none; color: rgba(255,226,122,.55);
+  #skyline { position: absolute; left: 10px; right: 10px; bottom: 10px; height: 130px; z-index: -1; pointer-events: none;
+    background: var(--accent); opacity: .16;
+    -webkit-mask: var(--sky) center bottom / 100% 100% no-repeat; mask: var(--sky) center bottom / 100% 100% no-repeat; }
+  #cityMark { position: absolute; left: 0; right: 0; top: 40%; text-align: center; z-index: -1; pointer-events: none;
+    font-family: var(--font-title); font-size: 4.6rem; letter-spacing: .22em; text-transform: uppercase; white-space: nowrap;
+    color: var(--accent); opacity: .06; overflow: hidden; }
+  #felt { font-family: var(--font-title); position: absolute; top: 14px; left: 0; right: 0; text-align: center; pointer-events: none; color: var(--felt-text);
     font-size: .78rem; letter-spacing: 3px; text-transform: uppercase; line-height: 1.7; }
   #felt .big { font-size: 1rem; letter-spacing: 4px; }
 
@@ -51,13 +71,13 @@
   #shoeWrap { text-align: center; font-size: .75rem; }
   #shoe {
     width: var(--cw); height: var(--ch); border-radius: 8px; border: 3px solid #fff;
-    background: repeating-linear-gradient(45deg,#1d3f9c,#1d3f9c 6px,#2a56d0 6px,#2a56d0 12px);
-    box-shadow: 3px 3px 0 #0d2260, 6px 6px 0 #0a1a4a, 0 6px 12px rgba(0,0,0,.5);
+    background: var(--back);
+    box-shadow: 3px 3px 0 rgba(0,0,0,.35), 6px 6px 0 rgba(0,0,0,.55), 0 6px 12px rgba(0,0,0,.5);
   }
   #shoe.shuffle { animation: shake .15s linear 5; }
   @keyframes shake { 0%{transform:translateX(0)} 25%{transform:translateX(-6px) rotate(-3deg)} 75%{transform:translateX(6px) rotate(3deg)} 100%{transform:translateX(0)} }
   #shoeInfo { margin-top: 10px; opacity: .9; }
-  #countBox { background: rgba(0,0,0,.4); border: 1px solid rgba(255,226,122,.25); border-radius: 10px; padding: 8px 12px; font-size: .9rem; line-height: 1.5; min-width: 150px; }
+  #countBox { background: rgba(0,0,0,.4); border: 1px solid var(--trim); border-radius: 10px; padding: 8px 12px; font-size: .9rem; line-height: 1.5; min-width: 150px; }
   #countBox b { font-size: 1.1rem; }
 
   .area { text-align: center; margin: 4px 0; }
@@ -71,8 +91,8 @@
   .card .inner { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform var(--flip); }
   .card.down .inner { transform: rotateY(180deg); }
   .card .face, .card .back { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 8px; box-shadow: 0 3px 8px rgba(0,0,0,.55); }
-  .card .face { background: linear-gradient(160deg, #fff, #efece3); color: #111; overflow: hidden; border: 1px solid #bbb; }
-  .card .face.red { color: #c0182b; }
+  .card .face { background: linear-gradient(160deg, var(--face-a), var(--face-b)); color: var(--suit-black); overflow: hidden; border: 1px solid var(--face-edge); }
+  .card .face.red { color: var(--suit-red); }
   .corner { position: absolute; display: flex; flex-direction: column; align-items: center; line-height: 1; font-weight: bold; font-size: calc(var(--cw) * .24); }
   .corner span + span { font-size: .85em; }
   .corner.tl { top: 4%; left: 7%; }
@@ -81,21 +101,32 @@
   .pip { position: absolute; transform: translate(-50%,-50%); font-size: calc(var(--cw) * .27); line-height: 1; }
   .pip.flip { transform: translate(-50%,-50%) rotate(180deg); }
   .pip.big { font-size: calc(var(--cw) * .6); }
-  .facecard { position: absolute; left: 24%; right: 24%; top: 13%; bottom: 13%; border: 2px solid currentColor; border-radius: 5px;
+  .facecard { position: absolute; left: 20%; right: 20%; top: 12%; bottom: 12%; border: 2px solid currentColor; border-radius: 5px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,.03); line-height: 1; }
-  .facecard b { font-size: calc(var(--cw) * .42); }
-  .facecard i { font-style: normal; font-size: calc(var(--cw) * .24); }
-  .card .back { transform: rotateY(180deg); border: 3px solid #fff;
-    background: repeating-linear-gradient(45deg,#1d3f9c,#1d3f9c 6px,#2a56d0 6px,#2a56d0 12px); }
+  .facecard b { font-size: calc(var(--cw) * .3); }
+  .facecard i { font-style: normal; font-size: calc(var(--cw) * .2); }
+  .facecard .emb { width: 78%; height: 48%; }
+  /* city emblems (the drawings live in hidden <symbol>s and are swapped per theme) */
+  .emb { display: block; fill: currentColor; }
+  .emb use { width: 100%; height: 100%; }
+  .wm { position: absolute; left: 18%; right: 18%; top: 22%; bottom: 22%; width: 64%; height: 56%; opacity: .075; }
+  .aceEmb { position: absolute; left: 17%; right: 17%; top: 17%; bottom: 17%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .aceEmb .emb { width: 100%; height: 72%; }
+  .aceEmb span { font-size: calc(var(--cw) * .24); line-height: 1; margin-top: 2%; }
+  .backEmb { position: absolute; left: 50%; top: 50%; width: calc(var(--cw) * .56); height: calc(var(--cw) * .56); transform: translate(-50%, -50%);
+    border-radius: 50%; background: rgba(0,0,0,.42); border: 1.5px solid var(--emb-col, #fff); color: var(--emb-col, #fff); padding: 15%; }
+  .backEmb .emb { width: 100%; height: 100%; }
+  #shoe { position: relative; }
+  .card .back { transform: rotateY(180deg); border: 3px solid var(--back-edge); background: var(--back); }
   .card .back::after { content: ''; position: absolute; inset: 4px; border: 1px solid rgba(255,255,255,.7); border-radius: 4px; }
 
   #message { text-align: center; font-size: 1.3rem; font-weight: bold; min-height: 2rem; margin: 6px 0; text-shadow: 0 1px 3px #000; }
-  #hint { text-align: center; min-height: 1.6rem; color: #ffe27a; font-size: 1.05rem; margin-bottom: 4px; }
+  #hint { text-align: center; min-height: 1.6rem; color: var(--accent); font-size: 1.05rem; margin-bottom: 4px; }
   #hint.good { color: #9be7a7; } #hint.bad { color: #ffaaa0; }
 
   #playerHands { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; min-height: 190px; }
   .handBox { text-align: center; padding: 6px 10px 8px; border-radius: 12px; border: 2px solid transparent; position: relative; }
-  .handBox.active { border-color: #ffe27a; background: rgba(255,226,122,.08); }
+  .handBox.active { border-color: var(--accent); background: rgba(255,255,255,.07); }
   .handBox .label { font-size: .95rem; opacity: .95; min-height: 1.3rem; }
   .handBox .betChips { margin-top: 8px; display: flex; justify-content: center; min-height: 40px; }
   .badge { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); padding: 4px 12px; border-radius: 20px;
@@ -111,12 +142,17 @@
   .chipd {
     position: absolute; left: 0; width: var(--size); height: var(--size); border-radius: 50%;
     background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.28), transparent 55%), var(--c);
-    border: 3px dashed rgba(255,255,255,.85); outline: 2px solid var(--c);
-    display: flex; align-items: center; justify-content: center; color: #fff; font-family: Arial, sans-serif;
+    border: 3px dashed var(--edge, rgba(255,255,255,.85)); outline: 2px solid var(--c);
+    display: flex; align-items: center; justify-content: center; color: var(--t, #fff); font-family: Arial, sans-serif;
     font-weight: bold; font-size: calc(var(--size) * .3); box-shadow: 0 2px 2px rgba(0,0,0,.5);
+    text-shadow: var(--ts, 0 1px 1px #000);
   }
-  .chipd::after { content: ''; position: absolute; inset: 18%; border: 1px solid rgba(255,255,255,.55); border-radius: 50%; }
-  .chipd { text-shadow: 0 1px 1px #000; }
+  .chipd::after { content: ''; position: absolute; inset: 18%; border: 1px solid var(--ring, rgba(255,255,255,.55)); border-radius: 50%; }
+  /* chip edge designs (set per theme) */
+  body[data-chip="solid"]  .chipd { border-style: solid; }
+  body[data-chip="double"] .chipd { border-style: double; border-width: 5px; }
+  body[data-chip="bold"]   .chipd { border-width: 5px; }
+  body[data-chip="dots"]   .chipd { border-style: dotted; border-width: 4px; }
 
   #bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-top: 26px; }
   #bankBox { min-width: 220px; }
@@ -124,10 +160,10 @@
   #bankRack { min-height: 60px; }
   #center { flex: 1; min-width: 300px; text-align: center; }
   #betSpot {
-    margin: 0 auto 10px; width: 130px; height: 100px; border: 3px dashed rgba(255,226,122,.4); border-radius: 50%;
+    margin: 0 auto 10px; width: 130px; height: 100px; border: 3px dashed var(--spot); border-radius: 50%;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 8px; cursor: pointer; position: relative;
   }
-  #betSpot .amt { position: absolute; top: -12px; background: #0b3d24; padding: 0 8px; border-radius: 10px; font-size: .9rem; }
+  #betSpot .amt { position: absolute; top: -12px; background: rgba(0,0,0,.55); padding: 0 8px; border-radius: 10px; font-size: .9rem; }
   #betSpot .tip { opacity: .5; font-size: .75rem; position: absolute; top: 38px; }
   .controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
   button {
@@ -178,11 +214,13 @@
 
   /* ---------- phones ---------- */
   @media (max-width: 640px) {
-    :root { --cw: 56px; --ch: 80px; --overlap: -24px; }
+    :root { --cw: 56px; --ch: 80px; --overlap: -12px; }
     body { padding: 6px; }
     h1 { font-size: 1.2rem; letter-spacing: 2px; }
     #rulesSummary { font-size: .7rem; width: 100%; order: 3; }
     #felt { display: none; }
+    #cityMark { font-size: 2rem; top: 34%; }
+    #skyline { height: 90px; left: 6px; right: 6px; bottom: 6px; }
     #table { padding: 8px 6px 10px; border-width: 5px; border-radius: 16px; min-height: 0; }
     #table::before { display: none; }
     #topRow { position: static; margin-bottom: 4px; }
@@ -216,17 +254,28 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="emb-ace" viewBox="0 0 100 100"></symbol>
+  <symbol id="emb-face" viewBox="0 0 100 100"></symbol>
+</defs></svg>
 <div id="app">
   <header>
     <h1>BLACKJACK</h1>
-    <div id="headRight"><div id="rulesSummary"></div><button id="soundBtn" title="Sound on/off">🔊</button></div>
+    <div id="headRight">
+      <div id="rulesSummary"></div>
+      <select id="themeSel" title="Table theme"></select>
+      <button id="ambBtn" title="Ambient background sound on/off">🎵</button>
+      <button id="soundBtn" title="Sound on/off">🔊</button>
+    </div>
   </header>
 
   <div id="table">
+    <div id="skyline"></div>
+    <div id="cityMark"></div>
     <div id="felt"></div>
     <div id="topRow">
       <div id="countBox"></div>
-      <div id="shoeWrap"><div id="shoe"></div><div id="shoeInfo"></div></div>
+      <div id="shoeWrap"><div id="shoe"><div class="backEmb"><svg class="emb" viewBox="0 0 100 100"><use href="#emb-ace"/></svg></div></div><div id="shoeInfo"></div></div>
     </div>
 
     <div class="area" id="dealerArea">
@@ -355,6 +404,8 @@
         <select id="set_fb" class="live"><option value="1">On</option><option value="0">Off</option></select></label>
       <label>Sound
         <select id="set_sound" class="live"><option value="1">On</option><option value="0">Off</option></select></label>
+      <label>Ambient volume
+        <select id="set_ambvol" class="live"><option value="low">Low</option><option value="med">Medium</option><option value="high">High</option></select></label>
       <div><button class="secondary" id="resetBank">Reset bankroll</button></div>
     </div>
     <div id="settingsNote">Rule settings can only be changed between hands. Changing the number of decks brings a fresh shuffle at the next hand. Hints follow basic strategy for the rules shown above. With "count-based plays" on, hints also use the true count (the standard Illustrious 18 and Fab 4 index plays) and will reveal count information even when the count display is hidden.</div>
@@ -486,7 +537,8 @@ function insuranceAdvice(tc, useCount) {
 
 /* ====================== Settings ====================== */
 const DEFAULT_RULES = { decks: 6, pen: 75, h17: false, bj: 1.5, dbl: 'any', das: true, maxHands: 4, surr: false, insurance: true,
-                        minBet: 5, speed: 1, showCount: true, start: 1000, hintMode: 'index', feedback: true, sound: true };
+                        minBet: 5, speed: 1, showCount: true, start: 1000, hintMode: 'index', feedback: true, sound: true,
+                        theme: 'vegas', ambient: false, ambVol: 'med' };
 let rules = Object.assign({}, DEFAULT_RULES);
 try { Object.assign(rules, JSON.parse(localStorage.getItem('bj_rules') || '{}')); } catch (e) {}
 
@@ -503,33 +555,42 @@ function saveState() {
 }
 
 /* ====================== Sound (synthesized, no files) ====================== */
-let audioCtx = null;
+let audioCtx = null, simOffset = 0;                 // simOffset is only used by automated tests to simulate a clock
+const anow = () => audioCtx.currentTime + simOffset;
 function ac() {
   if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
   return audioCtx;
 }
-function tone(freq, start, dur, type, vol, endFreq) {
+function tone(freq, start, dur, type, vol, endFreq, dest) {
   const c = ac(); if (!c) return;
-  const o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + start;
+  const o = c.createOscillator(), g = c.createGain(), t0 = anow() + start;
   o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
   if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.12, t0 + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-  o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+  o.connect(g).connect(dest || c.destination); o.start(t0); o.stop(t0 + dur + 0.02);
 }
-function noise(start, dur, vol, freq) {
+function noise(start, dur, vol, freq, dest) {
   const c = ac(); if (!c) return;
   const n = Math.max(1, Math.floor(c.sampleRate * dur)), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
   const s = c.createBufferSource(); s.buffer = buf;
   const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq || 2500; f.Q.value = 0.8;
   const g = c.createGain(); g.gain.value = vol || 0.3;
-  s.connect(f).connect(g).connect(c.destination); s.start(c.currentTime + start);
+  s.connect(f).connect(g).connect(dest || c.destination); s.start(anow() + start);
 }
 function sfx(name) {
   if (!rules.sound) return;
   try {
+    if (name === 'win' || name === 'bj' || name === 'lose') {      // each city has its own jingles
+      const st = STINGS[THEMES[rules.theme].amb];
+      if (st && st[name]) {
+        const bus = getStingBus();
+        if (bus) bus.gain.value = ((STING_TRIM[THEMES[rules.theme].amb] || {})[name]) || 1;
+        st[name](); return;
+      }
+    }
     switch (name) {
       case 'deal':    noise(0, 0.08, 0.35, 3200); tone(260, 0, 0.04, 'triangle', 0.04); break;
       case 'flip':    noise(0, 0.09, 0.3, 2000); break;
@@ -545,6 +606,558 @@ function sfx(name) {
   } catch (e) {}
 }
 function updateSoundBtn() { $('soundBtn').textContent = rules.sound ? '🔊' : '🔇'; }
+
+/* ====================== Themes ====================== */
+const BASE_VARS = {
+  '--bg-a': '#0d3b26', '--bg-b': '#051a10', '--bg-extra': 'linear-gradient(transparent, transparent)', '--title': '#f5deb3',
+  '--felt-in': 'rgba(40,150,90,.55)', '--felt-out': 'rgba(5,40,22,.55)', '--felt-base': '#14683e',
+  '--rail-a': '#7a4a23', '--rail-b': '#3b220d', '--rail-c': '#2e1a09', '--trim': 'rgba(255,226,122,.28)',
+  '--felt-text': 'rgba(255,226,122,.55)', '--accent': '#ffe27a', '--spot': 'rgba(255,226,122,.4)',
+  '--back': 'repeating-linear-gradient(45deg,#1d3f9c 0 6px,#2a56d0 6px 12px)',
+  '--face-a': '#fff', '--face-b': '#efece3', '--suit-red': '#c0182b', '--suit-black': '#111', '--face-edge': '#bbb', '--back-edge': '#fff'
+};
+// chips are listed in the order 500, 100, 25, 5. c = chip color, t = text color, edge/ring = edge stripe and inner ring colors
+const THEMES = {
+  vegas: { name: 'Las Vegas', chip: 'dashed', amb: 'vegas', vars: {},
+    chips: [{ c: '#6b3a96' }, { c: '#222' }, { c: '#1c8a3a' }, { c: '#c4262e' }] },
+  montecarlo: { name: 'Monte Carlo', chip: 'double', amb: 'montecarlo',
+    vars: { '--bg-a': '#2a0a14', '--bg-b': '#0e0307', '--title': '#e8cf8a',
+      '--felt-in': 'rgba(130,25,50,.6)', '--felt-out': 'rgba(50,5,18,.65)', '--felt-base': '#6e1730',
+      '--rail-a': '#b8914a', '--rail-b': '#4a3512', '--rail-c': '#2b1d08', '--trim': 'rgba(232,207,138,.5)',
+      '--felt-text': 'rgba(232,207,138,.6)', '--accent': '#f0d98a', '--spot': 'rgba(232,207,138,.5)',
+      '--back': 'repeating-linear-gradient(45deg,transparent 0 5px,rgba(212,175,55,.55) 5px 6px), repeating-linear-gradient(-45deg,transparent 0 5px,rgba(212,175,55,.55) 5px 6px), #17120f',
+      '--face-a': '#fbf6e8', '--face-b': '#efe4c8', '--suit-red': '#a3122a', '--suit-black': '#1a1410', '--face-edge': '#c9b27a', '--back-edge': '#d4af37' },
+    chips: [{ c: '#5b1020' }, { c: '#1c1917', edge: '#d4af37' }, { c: '#d4af37', t: '#2a1f00', ts: 'none', edge: '#fff4c2' },
+            { c: '#efe7d2', t: '#3a2d12', ts: 'none', edge: '#b8914a', ring: 'rgba(58,45,18,.5)' }] },
+  macau: { name: 'Macau', chip: 'solid', amb: 'macau',
+    vars: { '--bg-a': '#3a0707', '--bg-b': '#140202', '--title': '#ffd27a',
+      '--bg-extra': 'radial-gradient(circle at 20% 20%, rgba(255,210,122,.07) 0 40px, transparent 41px)',
+      '--felt-in': 'rgba(200,30,30,.6)', '--felt-out': 'rgba(90,5,5,.65)', '--felt-base': '#a01515',
+      '--rail-a': '#e0b24a', '--rail-b': '#7a5a12', '--rail-c': '#4a3508', '--trim': 'rgba(255,210,122,.55)',
+      '--felt-text': 'rgba(255,215,130,.7)', '--accent': '#ffd27a', '--spot': 'rgba(255,210,122,.55)',
+      '--back': 'radial-gradient(circle,#f2c14e 0 2px,transparent 2.5px) 0 0/10px 10px, #a4161a',
+      '--face-a': '#fffaf0', '--face-b': '#f6ead2', '--suit-red': '#c0121a', '--suit-black': '#1a1a1a', '--face-edge': '#d8c08a', '--back-edge': '#f2c14e' },
+    chips: [{ c: '#d4a017', t: '#3a2a00', ts: 'none', edge: '#fff1b0' }, { c: '#b91c1c' }, { c: '#0f8a5f' }, { c: '#1f1f1f', edge: '#f2c14e' }] },
+  atlantic: { name: 'Atlantic City', chip: 'bold', amb: 'atlantic',
+    vars: { '--bg-a': '#07263a', '--bg-b': '#020d16', '--title': '#cfe9f5',
+      '--felt-in': 'rgba(30,110,170,.55)', '--felt-out': 'rgba(5,30,60,.65)', '--felt-base': '#134a78',
+      '--rail-a': '#c8a373', '--rail-b': '#6b4f2a', '--rail-c': '#3d2c14', '--trim': 'rgba(190,225,245,.4)',
+      '--felt-text': 'rgba(200,230,245,.6)', '--accent': '#bfe6ff', '--spot': 'rgba(190,225,245,.45)',
+      '--back': 'repeating-radial-gradient(circle at 50% 130%,#0e7490 0 5px,#164e63 5px 10px)',
+      '--face-a': '#fff', '--face-b': '#eef4f6', '--suit-red': '#c62828', '--suit-black': '#10222e', '--face-edge': '#b7c9d1', '--back-edge': '#e8f6fb' },
+    chips: [{ c: '#0b3b60' }, { c: '#0e7490' }, { c: '#eef4f6', t: '#0b3b60', ts: 'none', edge: '#c62828', ring: 'rgba(11,59,96,.5)' }, { c: '#c2272d' }] },
+  singapore: { name: 'Singapore', chip: 'solid', amb: 'singapore',
+    vars: { '--bg-a': '#04201f', '--bg-b': '#010a0a', '--title': '#b9f3ea',
+      '--felt-in': 'rgba(20,130,120,.55)', '--felt-out': 'rgba(3,40,40,.65)', '--felt-base': '#0e5d58',
+      '--rail-a': '#cfd8dc', '--rail-b': '#546e7a', '--rail-c': '#263238', '--trim': 'rgba(185,243,234,.4)',
+      '--felt-text': 'rgba(185,243,234,.6)', '--accent': '#7ff0de', '--spot': 'rgba(185,243,234,.5)',
+      '--back': 'linear-gradient(60deg,#0f766e 25%,#134e4a 25% 50%,#0f766e 50% 75%,#134e4a 75%) 0 0/14px 24px',
+      '--face-a': '#fff', '--face-b': '#eaf2f2', '--suit-red': '#d32f3a', '--suit-black': '#0f1f1f', '--face-edge': '#b0c4c4', '--back-edge': '#d6fff8' },
+    chips: [{ c: '#0f172a' }, { c: '#94a3b8', t: '#0f172a', ts: 'none', edge: '#fff' }, { c: '#0f766e' },
+            { c: '#e2e8f0', t: '#0f172a', ts: 'none', edge: '#0f766e', ring: 'rgba(15,23,42,.4)' }] },
+  london: { name: 'London', chip: 'double', amb: 'london',
+    vars: { '--bg-a': '#0b1f14', '--bg-b': '#030a06', '--title': '#e9dcc0',
+      '--felt-in': 'rgba(30,110,60,.5)', '--felt-out': 'rgba(5,35,15,.7)', '--felt-base': '#0f4a26',
+      '--rail-a': '#6b4a2e', '--rail-b': '#2b1a0c', '--rail-c': '#1a0f06', '--trim': 'rgba(230,215,170,.4)',
+      '--felt-text': 'rgba(230,215,170,.55)', '--accent': '#f0e2b0', '--spot': 'rgba(230,215,170,.45)',
+      '--back': 'repeating-linear-gradient(0deg,rgba(255,255,255,.22) 0 1px,transparent 1px 8px), repeating-linear-gradient(90deg,rgba(255,215,0,.3) 0 2px,transparent 2px 12px), repeating-linear-gradient(90deg,rgba(0,0,0,.25) 0 6px,transparent 6px 12px), #8b1a1a',
+      '--face-a': '#fffdf6', '--face-b': '#f1ead6', '--suit-red': '#a61c1c', '--suit-black': '#14181c', '--face-edge': '#c4b896', '--back-edge': '#f1ead6' },
+    chips: [{ c: '#14532d' }, { c: '#1f2937' }, { c: '#b8860b' }, { c: '#991b1b' }] },
+  neworleans: { name: 'New Orleans', chip: 'bold', amb: 'neworleans',
+    vars: { '--bg-a': '#1d0a33', '--bg-b': '#08030f', '--title': '#f2d98a',
+      '--bg-extra': 'repeating-linear-gradient(45deg,rgba(242,217,138,.045) 0 2px,transparent 2px 26px), repeating-linear-gradient(-45deg,rgba(242,217,138,.045) 0 2px,transparent 2px 26px)',
+      '--felt-in': 'rgba(110,50,170,.55)', '--felt-out': 'rgba(40,10,75,.7)', '--felt-base': '#4c1d80',
+      '--rail-a': '#4a4a4a', '--rail-b': '#111', '--rail-c': '#000', '--trim': 'rgba(242,217,138,.55)',
+      '--felt-text': 'rgba(242,217,138,.65)', '--accent': '#f2d98a', '--spot': 'rgba(242,217,138,.5)',
+      '--back': 'conic-gradient(#6b21a8 25%,#d4af37 0 50%,#166534 0 75%,#d4af37 0) 0 0/16px 16px',
+      '--face-a': '#fffaf0', '--face-b': '#f3e9d2', '--suit-red': '#b0123a', '--suit-black': '#1a1022', '--face-edge': '#cbb27a', '--back-edge': '#d4af37' },
+    chips: [{ c: '#d4af37', t: '#2a1f00', ts: 'none', edge: '#fff' }, { c: '#6b21a8' }, { c: '#15803d' }, { c: '#1f1f1f', edge: '#d4af37' }] },
+  biloxi: { name: 'Biloxi', chip: 'solid', amb: 'biloxi',
+    vars: { '--bg-a': '#3a1a14', '--bg-b': '#120706', '--title': '#ffe3c2',
+      '--felt-in': 'rgba(235,125,80,.55)', '--felt-out': 'rgba(120,40,30,.7)', '--felt-base': '#b5532f',
+      '--rail-a': '#f4efe6', '--rail-b': '#b9a98a', '--rail-c': '#7a6a4c', '--trim': 'rgba(255,200,150,.5)',
+      '--felt-text': 'rgba(255,215,175,.65)', '--accent': '#ffcf9f', '--spot': 'rgba(255,200,150,.5)',
+      '--back': 'repeating-linear-gradient(90deg,#f97362 0 6px,#fff7ed 6px 10px,#0b3b60 10px 16px)',
+      '--face-a': '#fffdf8', '--face-b': '#f6efe2', '--suit-red': '#d6403a', '--suit-black': '#12262e', '--face-edge': '#cdbfa6', '--back-edge': '#fff7ed' },
+    chips: [{ c: '#0b3b60' }, { c: '#0d9488' }, { c: '#f97362' }, { c: '#f8efe0', t: '#7a3b22', ts: 'none', edge: '#f97362', ring: 'rgba(122,59,34,.4)' }] },
+  westwest: { name: 'Wild West', chip: 'dots', amb: 'westwest',
+    vars: { '--bg-a': '#2a1a0c', '--bg-b': '#0e0803', '--title': '#e8c88a',
+      '--bg-extra': 'repeating-linear-gradient(90deg,rgba(0,0,0,.2) 0 2px,transparent 2px 64px)',
+      '--felt-in': 'rgba(110,100,40,.5)', '--felt-out': 'rgba(45,35,10,.7)', '--felt-base': '#4f4a1f',
+      '--rail-a': '#8a5a2b', '--rail-b': '#3d2410', '--rail-c': '#24140a', '--trim': 'rgba(220,180,110,.5)',
+      '--felt-text': 'rgba(232,200,138,.6)', '--accent': '#f0cf8a', '--spot': 'rgba(220,180,110,.5)',
+      '--back': 'repeating-linear-gradient(45deg,#8b5a2b 0 4px,#c9a06a 4px 8px)',
+      '--face-a': '#f8ecd0', '--face-b': '#e9d6a8', '--suit-red': '#9c1c14', '--suit-black': '#2a1b0e', '--face-edge': '#b79a62', '--back-edge': '#f0dba8' },
+    chips: [{ c: '#3b2412' }, { c: '#8b3a1a' }, { c: '#b49a5a', t: '#2a1b0e', ts: 'none', edge: '#fff4cf' }, { c: '#2f4f2f' }] }
+};
+// note: the theme dropdown order is the order above
+
+// Per-city character: lettering, title glow, felt texture, and a skyline silhouette (drawn as simple shapes)
+const BASE_PATTERN = 'repeating-radial-gradient(circle at 17% 23%, rgba(255,255,255,.025) 0 1px, transparent 1px 4px)';
+const SVG_HEAD ="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 140' preserveAspectRatio='xMidYMax slice'>";
+const GROUND = "<rect x='0' y='128' width='1000' height='12'/>";
+const LOOK = {
+  vegas: { font: "Impact, 'Arial Black', 'Helvetica Neue', sans-serif", glow: '0 0 6px #ffb300, 0 0 16px #ff8c00, 0 2px 4px #000',
+    pattern: 'radial-gradient(circle, rgba(255,255,255,.035) 0 1px, transparent 1.5px) 0 0/9px 9px',
+    sky: GROUND +   // pyramid hotel, tall tower, casino blocks, Eiffel-style tower, welcome-sign diamond
+      "<polygon points='60,128 140,56 220,128'/><rect x='138' y='18' width='4' height='38'/>" +
+      "<rect x='290' y='74' width='34' height='54'/><rect x='328' y='52' width='30' height='76'/><rect x='362' y='88' width='46' height='40'/>" +
+      "<rect x='470' y='42' width='8' height='86'/><ellipse cx='474' cy='60' rx='26' ry='8'/><rect x='472' y='8' width='4' height='36'/>" +
+      "<rect x='560' y='66' width='36' height='62'/><rect x='600' y='40' width='30' height='88'/><rect x='634' y='82' width='46' height='46'/>" +
+      "<polygon points='720,128 740,70 752,40 764,70 784,128'/><rect x='748' y='14' width='8' height='28'/>" +
+      "<rect x='830' y='86' width='40' height='42'/><rect x='874' y='58' width='34' height='70'/><polygon points='930,128 960,64 990,128'/>" },
+  montecarlo: { font: "'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif", glow: '0 0 8px rgba(212,175,55,.55), 0 2px 4px #000',
+    pattern: 'radial-gradient(circle, rgba(255,255,255,.05) 0 2px, transparent 3px) 0 0/22px 22px',
+    sky: GROUND +   // casino dome with twin towers, palm trees, sail boats in the harbour
+      "<rect x='400' y='70' width='200' height='58'/><path d='M420 70 Q500 -14 580 70Z'/><rect x='496' y='4' width='8' height='30'/>" +
+      "<rect x='372' y='44' width='24' height='84'/><polygon points='372,44 384,18 396,44'/><rect x='604' y='44' width='24' height='84'/><polygon points='604,44 616,18 628,44'/>" +
+      "<rect x='150' y='64' width='6' height='64'/><ellipse cx='153' cy='62' rx='36' ry='6' transform='rotate(-22 153 62)'/><ellipse cx='153' cy='62' rx='36' ry='6' transform='rotate(22 153 62)'/><ellipse cx='153' cy='60' rx='28' ry='5'/>" +
+      "<rect x='260' y='80' width='6' height='48'/><ellipse cx='263' cy='78' rx='30' ry='5' transform='rotate(-20 263 78)'/><ellipse cx='263' cy='78' rx='30' ry='5' transform='rotate(20 263 78)'/>" +
+      "<polygon points='720,126 720,60 770,126'/><polygon points='782,126 782,76 820,126'/><polygon points='850,126 850,50 910,126'/><rect x='712' y='122' width='214' height='6'/>" },
+  macau: { font: "'Songti SC', 'STSong', 'SimSun', 'Palatino Linotype', Georgia, serif", glow: '0 0 10px rgba(255,200,80,.75), 0 2px 4px #000',
+    pattern: 'repeating-linear-gradient(45deg, rgba(255,210,122,.07) 0 1px, transparent 1px 14px), repeating-linear-gradient(-45deg, rgba(255,210,122,.07) 0 1px, transparent 1px 14px)',
+    sky: GROUND +   // Macau Tower, lotus-shaped hotel, ruins facade, towers
+      "<rect x='240' y='46' width='7' height='82'/><ellipse cx='243' cy='62' rx='24' ry='8'/><rect x='241' y='6' width='3' height='42'/>" +
+      "<rect x='440' y='58' width='60' height='70'/><circle cx='470' cy='52' r='34'/><rect x='466' y='6' width='8' height='16'/>" +
+      "<polygon points='640,128 640,58 680,32 720,58 720,128'/><rect x='652' y='70' width='56' height='6'/>" +
+      "<rect x='110' y='80' width='36' height='48'/><rect x='150' y='62' width='30' height='66'/><rect x='560' y='76' width='32' height='52'/><rect x='596' y='54' width='28' height='74'/>" +
+      "<rect x='780' y='68' width='34' height='60'/><rect x='818' y='44' width='30' height='84'/><rect x='852' y='84' width='46' height='44'/><rect x='930' y='72' width='40' height='56'/>" },
+  atlantic: { font: "'Trebuchet MS', Verdana, 'Segoe UI', sans-serif", glow: '0 0 6px rgba(120,200,255,.5), 0 2px 4px #000',
+    pattern: 'repeating-linear-gradient(180deg, rgba(255,255,255,.045) 0 2px, transparent 2px 16px)',
+    sky: GROUND +   // Ferris wheel, hotel towers, boardwalk pier
+      "<circle cx='250' cy='66' r='52' fill='none' stroke='black' stroke-width='5'/><circle cx='250' cy='66' r='6'/>" +
+      "<line x1='198' y1='66' x2='302' y2='66' stroke='black' stroke-width='3'/><line x1='250' y1='14' x2='250' y2='118' stroke='black' stroke-width='3'/>" +
+      "<line x1='213' y1='29' x2='287' y2='103' stroke='black' stroke-width='3'/><line x1='287' y1='29' x2='213' y2='103' stroke='black' stroke-width='3'/>" +
+      "<polygon points='250,66 214,128 286,128' fill='none' stroke='black' stroke-width='5'/>" +
+      "<rect x='400' y='58' width='44' height='70'/><rect x='448' y='30' width='38' height='98'/><rect x='490' y='70' width='50' height='58'/>" +
+      "<rect x='620' y='112' width='340' height='7'/><rect x='640' y='119' width='4' height='10'/><rect x='700' y='119' width='4' height='10'/><rect x='760' y='119' width='4' height='10'/><rect x='820' y='119' width='4' height='10'/><rect x='880' y='119' width='4' height='10'/>" +
+      "<polygon points='880,112 900,84 940,84 950,112'/><rect x='906' y='70' width='3' height='14'/>" },
+  singapore: { font: "'Segoe UI', 'Helvetica Neue', Arial, sans-serif", glow: '0 0 8px rgba(120,255,235,.55), 0 2px 4px #000',
+    pattern: 'linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px) 0 0/26px 26px, linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px) 0 0/26px 26px',
+    sky: GROUND +   // Marina Bay Sands with its sky-park, supertrees, skyscrapers
+      "<polygon points='330,128 352,36 372,36 378,128'/><polygon points='392,128 408,36 428,36 436,128'/><polygon points='450,128 464,36 484,36 496,128'/>" +
+      "<path d='M310 30 Q420 14 530 30 L520 42 L318 42Z'/><path d='M500 28 Q540 18 580 26 L560 34 L506 36Z'/>" +
+      "<rect x='700' y='62' width='4' height='66'/><ellipse cx='702' cy='58' rx='28' ry='10'/><rect x='770' y='80' width='4' height='48'/><ellipse cx='772' cy='76' rx='22' ry='8'/><rect x='830' y='50' width='4' height='78'/><ellipse cx='832' cy='46' rx='30' ry='11'/>" +
+      "<rect x='80' y='64' width='36' height='64'/><rect x='120' y='36' width='30' height='92'/><rect x='154' y='78' width='44' height='50'/><rect x='230' y='56' width='34' height='72'/><rect x='930' y='70' width='40' height='58'/>" },
+  london: { font: "Georgia, 'Times New Roman', serif", glow: '0 0 6px rgba(240,226,176,.4), 0 2px 4px #000',
+    pattern: 'repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 1px, transparent 1px 12px)',
+    sky: GROUND +   // Big Ben and the Houses of Parliament, London Eye, Tower Bridge
+      "<rect x='110' y='46' width='34' height='82'/><polygon points='108,46 127,4 146,46'/><rect x='120' y='-2' width='14' height='10'/>" +
+      "<rect x='148' y='88' width='150' height='40'/><rect x='170' y='72' width='10' height='18'/><rect x='214' y='70' width='10' height='20'/><rect x='260' y='74' width='10' height='16'/><polygon points='296,88 316,60 336,88'/><rect x='300' y='88' width='30' height='40'/>" +
+      "<circle cx='560' cy='70' r='56' fill='none' stroke='black' stroke-width='5'/><circle cx='560' cy='70' r='5'/>" +
+      "<line x1='504' y1='70' x2='616' y2='70' stroke='black' stroke-width='3'/><line x1='560' y1='14' x2='560' y2='126' stroke='black' stroke-width='3'/>" +
+      "<line x1='520' y1='30' x2='600' y2='110' stroke='black' stroke-width='3'/><line x1='600' y1='30' x2='520' y2='110' stroke='black' stroke-width='3'/>" +
+      "<polygon points='560,70 530,128 590,128' fill='none' stroke='black' stroke-width='5'/>" +
+      "<rect x='740' y='50' width='28' height='78'/><polygon points='738,50 754,24 770,50'/><rect x='860' y='50' width='28' height='78'/><polygon points='858,50 874,24 890,50'/>" +
+      "<rect x='768' y='62' width='92' height='8'/><rect x='768' y='96' width='92' height='6'/>" },
+  neworleans: { font: "Copperplate, 'Copperplate Gothic Light', 'Palatino Linotype', Georgia, serif", glow: '0 0 8px rgba(160,90,230,.7), 0 2px 4px #000',
+    pattern: 'radial-gradient(circle, rgba(242,217,138,.09) 0 3px, transparent 4px) 0 0/30px 30px',
+    sky: GROUND +   // St. Louis Cathedral spires, paddle steamer, balcony rail
+      "<rect x='290' y='72' width='130' height='56'/><rect x='330' y='40' width='50' height='88'/><polygon points='330,40 355,2 380,40'/>" +
+      "<rect x='294' y='56' width='28' height='72'/><polygon points='294,56 308,22 322,56'/><rect x='388' y='56' width='28' height='72'/><polygon points='388,56 402,22 416,56'/>" +
+      "<polygon points='560,128 580,106 800,106 830,128'/><rect x='600' y='86' width='160' height='20'/><rect x='630' y='68' width='100' height='18'/>" +
+      "<rect x='650' y='28' width='10' height='40'/><rect x='645' y='22' width='20' height='8'/><rect x='700' y='28' width='10' height='40'/><rect x='695' y='22' width='20' height='8'/>" +
+      "<circle cx='580' cy='108' r='20' fill='none' stroke='black' stroke-width='5'/><line x1='560' y1='108' x2='600' y2='108' stroke='black' stroke-width='3'/><line x1='580' y1='88' x2='580' y2='128' stroke='black' stroke-width='3'/>" +
+      "<rect x='880' y='96' width='100' height='5'/><rect x='880' y='120' width='100' height='5'/><rect x='884' y='96' width='3' height='30'/><rect x='904' y='96' width='3' height='30'/><rect x='924' y='96' width='3' height='30'/><rect x='944' y='96' width='3' height='30'/><rect x='964' y='96' width='3' height='30'/>" },
+  biloxi: { font: "'Trebuchet MS', Verdana, 'Segoe UI', sans-serif", glow: '0 0 8px rgba(255,170,110,.55), 0 2px 4px #000',
+    pattern: 'repeating-conic-gradient(from 0deg at 50% 125%, rgba(255,255,255,.05) 0 6deg, transparent 6deg 12deg)',
+    sky: GROUND +   // lighthouse, shrimp boat, palm trees
+      "<polygon points='200,128 214,36 236,36 250,128'/><rect x='212' y='24' width='26' height='14'/><polygon points='208,24 225,6 242,24'/><rect x='222' y='-2' width='6' height='10'/>" +
+      "<polygon points='520,128 542,106 720,106 746,128'/><rect x='590' y='84' width='46' height='22'/><rect x='640' y='44' width='4' height='62'/>" +
+      "<line x1='642' y1='50' x2='560' y2='102' stroke='black' stroke-width='3'/><line x1='642' y1='50' x2='740' y2='102' stroke='black' stroke-width='3'/><line x1='642' y1='64' x2='540' y2='98' stroke='black' stroke-width='2'/>" +
+      "<rect x='80' y='60' width='6' height='68'/><ellipse cx='83' cy='58' rx='34' ry='6' transform='rotate(-24 83 58)'/><ellipse cx='83' cy='58' rx='34' ry='6' transform='rotate(24 83 58)'/><ellipse cx='83' cy='56' rx='26' ry='5'/>" +
+      "<rect x='860' y='74' width='6' height='54'/><ellipse cx='863' cy='72' rx='32' ry='6' transform='rotate(-22 863 72)'/><ellipse cx='863' cy='72' rx='32' ry='6' transform='rotate(22 863 72)'/><ellipse cx='863' cy='70' rx='24' ry='5'/>" +
+      "<rect x='930' y='90' width='5' height='38'/><ellipse cx='932' cy='88' rx='24' ry='5' transform='rotate(-22 932 88)'/><ellipse cx='932' cy='88' rx='24' ry='5' transform='rotate(22 932 88)'/>" },
+  westwest: { font: "Rockwell, 'Rockwell Extra Bold', 'Courier New', Georgia, serif", glow: '0 2px 0 #2a1608, 0 3px 6px #000',
+    pattern: 'repeating-radial-gradient(circle at 30% 40%, rgba(0,0,0,.09) 0 1px, transparent 1px 3px)',
+    sky: GROUND +   // mesas, a saloon with false front, cacti
+      "<polygon points='0,128 50,64 100,64 130,92 170,92 210,128'/><polygon points='700,128 750,60 810,60 840,86 900,86 950,128'/>" +
+      "<rect x='300' y='84' width='170' height='44'/><polygon points='318,84 318,48 385,34 452,48 452,84'/><rect x='292' y='88' width='186' height='6'/>" +
+      "<rect x='306' y='94' width='6' height='34'/><rect x='456' y='94' width='6' height='34'/><rect x='360' y='100' width='26' height='28'/>" +
+      "<rect x='560' y='62' width='11' height='66' rx='5'/><rect x='538' y='84' width='8' height='28' rx='4'/><rect x='538' y='106' width='30' height='7'/><rect x='585' y='74' width='8' height='30' rx='4'/><rect x='566' y='98' width='26' height='7'/>" +
+      "<rect x='620' y='92' width='8' height='36' rx='4'/><rect x='606' y='104' width='6' height='16' rx='3'/><rect x='606' y='114' width='20' height='5'/>" }
+};
+// ---- card emblems: simple one-colour drawings on a 100x100 grid (they take the suit's colour on card faces) ----
+function starPts(n, ro, ri, cx, cy, rot) {
+  const p = []; for (let i = 0; i < n * 2; i++) { const r = i % 2 ? ri : ro, a = Math.PI * i / n + (rot === undefined ? -Math.PI / 2 : rot); p.push((cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1)); }
+  return p.join(' ');
+}
+const rot = (a, cx, cy) => "transform='rotate(" + a + " " + cx + " " + cy + ")'";
+const EMB = {
+  burst: "<polygon points='" + starPts(12, 47, 23, 50, 50) + "'/><circle cx='50' cy='50' r='13' fill='#fff' fill-opacity='.85'/>",
+  seven: "<text x='50' y='84' font-size='100' font-weight='bold' text-anchor='middle' font-family=\"Impact,'Arial Black',sans-serif\">7</text>",
+  roulette: "<circle cx='50' cy='50' r='44' fill='none' stroke='currentColor' stroke-width='6'/><circle cx='50' cy='50' r='26' fill='none' stroke='currentColor' stroke-width='4'/>" +
+    [0, 45, 90, 135].map(a => "<rect x='47' y='24' width='6' height='52' " + rot(a, 50, 50) + "/>").join('') +
+    [22.5, 67.5, 112.5, 157.5].map(a => "<rect x='48.5' y='7' width='3' height='14' " + rot(a, 50, 50) + "/><rect x='48.5' y='79' width='3' height='14' " + rot(a, 50, 50) + "/>").join('') +
+    "<circle cx='50' cy='50' r='11'/><circle cx='82' cy='24' r='5' fill='#fff'/>",
+  crown: "<path d='M10 76 L14 30 L34 52 L50 22 L66 52 L86 30 L90 76Z'/><rect x='10' y='80' width='80' height='11' rx='3'/><circle cx='14' cy='25' r='6'/><circle cx='50' cy='16' r='6'/><circle cx='86' cy='25' r='6'/>",
+  lotus: [0, -30, 30, -60, 60].map(a => "<path d='M50 14 C63 32 63 54 50 78 C37 54 37 32 50 14Z' fill-opacity='" + (a ? .85 : 1) + "' stroke='#fff' stroke-opacity='.55' stroke-width='1.5' " + rot(a, 50, 80) + "/>").join('') + "<ellipse cx='50' cy='86' rx='38' ry='6'/>",
+  lantern: "<rect x='34' y='8' width='32' height='9' rx='2'/><ellipse cx='50' cy='45' rx='31' ry='28'/><rect x='34' y='71' width='32' height='9' rx='2'/><rect x='48' y='80' width='4' height='10'/><path d='M43 96 L50 84 L57 96Z'/>" +
+    "<path d='M50 17 C32 30 32 60 50 73 M50 17 C68 30 68 60 50 73 M19 45 L81 45' fill='none' stroke='#fff' stroke-opacity='.6' stroke-width='3'/>",
+  anchor: "<circle cx='50' cy='17' r='9' fill='none' stroke='currentColor' stroke-width='6'/><rect x='47' y='26' width='6' height='58'/><rect x='32' y='36' width='36' height='6' rx='3'/>" +
+    "<path d='M12 54 L24 64 C27 76 38 82 50 82 C62 82 73 76 76 64 L88 54 L84 74 C76 90 62 94 50 94 C38 94 24 90 16 74Z'/>",
+  sailboat: "<polygon points='47,8 47,66 12,66'/><polygon points='53,20 53,66 86,66'/><path d='M8 72 L92 72 L78 91 L22 91Z'/>",
+  crescent: "<path d='M60 8 A42 42 0 0 0 60 92 A50 50 0 0 1 60 8Z'/>" + [[68, 31], [85, 44], [78, 65], [58, 65], [51, 44]].map(p => "<polygon points='" + starPts(5, 9, 3.6, p[0], p[1]) + "'/>").join(''),
+  bayhotel: "<polygon points='17,94 22,38 36,38 38,94'/><polygon points='41,94 43,38 57,38 59,94'/><polygon points='62,94 64,38 78,38 83,94'/>" +
+    "<path d='M3 31 Q50 12 97 27 L93 33 Q70 40 50 37 Q30 40 7 36Z'/><path d='M82 24 L97 24 L97 27Z'/><rect x='4' y='94' width='92' height='4'/>",
+  tudor: [0, 72, 144, 216, 288].map(a => "<circle cx='50' cy='23' r='19' stroke='#fff' stroke-opacity='.6' stroke-width='1.5' " + rot(a, 50, 50) + "/>").join('') +
+    [36, 108, 180, 252, 324].map(a => "<circle cx='50' cy='33' r='10' fill='#fff' fill-opacity='.9' " + rot(a, 50, 50) + "/>").join('') + "<circle cx='50' cy='50' r='8'/>",
+  bigben: "<rect x='38' y='36' width='24' height='56'/><polygon points='35,36 50,5 65,36'/><circle cx='50' cy='54' r='9' fill='#fff' fill-opacity='.9'/><path d='M50 54 L50 47 M50 54 L55 56' stroke='currentColor' stroke-width='2.5' fill='none'/><rect x='22' y='62' width='16' height='30'/><rect x='62' y='68' width='18' height='24'/><rect x='46' y='1' width='8' height='6'/>",
+  fleur: "<path d='M50 4 C61 18 65 36 50 60 C35 36 39 18 50 4Z'/>" +
+    "<path d='M46 58 C38 34 16 30 10 46 C6 58 16 68 28 64 C22 58 24 50 32 48 C38 47 42 52 46 58Z'/>" +
+    "<path d='M46 58 C38 34 16 30 10 46 C6 58 16 68 28 64 C22 58 24 50 32 48 C38 47 42 52 46 58Z' transform='translate(100 0) scale(-1 1)'/>" +
+    "<rect x='27' y='61' width='46' height='8' rx='3'/><path d='M50 69 C46 79 44 87 50 97 C56 87 54 79 50 69Z'/>" +
+    "<path d='M38 69 C32 79 24 83 14 80 C21 91 37 91 45 73Z'/><path d='M38 69 C32 79 24 83 14 80 C21 91 37 91 45 73Z' transform='translate(100 0) scale(-1 1)'/>",
+  mask: "<path fill-rule='evenodd' d='M5 52 C5 36 24 30 50 42 C76 30 95 36 95 52 C95 68 78 74 64 64 C58 60 54 58 50 58 C46 58 42 60 36 64 C22 74 5 68 5 52Z M19 52 C24 43 36 43 43 52 C36 60 24 60 19 52Z M81 52 C76 43 64 43 57 52 C64 60 76 60 81 52Z'/>" +
+    "<path d='M70 38 C80 20 92 12 99 7 C97 22 91 34 80 43Z'/><path d='M30 38 C20 20 8 12 1 7 C3 22 9 34 20 43Z'/><path d='M60 34 C64 20 70 12 76 8 C76 20 72 30 66 37Z'/><path d='M40 34 C36 20 30 12 24 8 C24 20 28 30 34 37Z'/>" +
+    "<polygon points='50,31 55,39 50,47 45,39' fill='#fff' fill-opacity='.85'/>",
+  magnolia: [0, 60, 120, 180, 240, 300].map(a => "<ellipse cx='50' cy='27' rx='13' ry='24' stroke='#fff' stroke-opacity='.55' stroke-width='1.5' " + rot(a, 50, 50) + "/>").join('') + "<circle cx='50' cy='50' r='11' fill='#fff' fill-opacity='.9'/><circle cx='50' cy='50' r='5'/>",
+  lighthouse: "<polygon points='36,94 43,38 57,38 64,94'/><rect x='41' y='25' width='18' height='14'/><polygon points='38,25 50,9 62,25'/><rect x='47' y='2' width='6' height='9'/><rect x='30' y='92' width='40' height='5'/>" +
+    "<path d='M36 24 L6 14 M36 30 L4 30 M64 24 L94 14 M64 30 L96 30' stroke='currentColor' stroke-width='3' fill='none'/><path d='M41 56 L60 56 M39 72 L62 72' stroke='#fff' stroke-opacity='.7' stroke-width='5'/>",
+  sheriff: "<polygon points='" + starPts(6, 40, 19, 50, 50) + "'/>" + [0, 1, 2, 3, 4, 5].map(i => "<circle cx='" + (50 + 41 * Math.cos(Math.PI / 3 * i - Math.PI / 2)).toFixed(1) + "' cy='" + (50 + 41 * Math.sin(Math.PI / 3 * i - Math.PI / 2)).toFixed(1) + "' r='6.5'/>").join('') +
+    "<circle cx='50' cy='50' r='13' fill='#fff' fill-opacity='.85'/><circle cx='50' cy='50' r='5'/>",
+  cowboyhat: "<path d='M28 56 C28 30 38 20 50 25 C62 20 72 30 72 56Z'/><path d='M4 58 C18 72 82 72 96 58 C94 48 80 56 72 54 L28 54 C20 56 6 48 4 58Z'/><rect x='29' y='44' width='42' height='7' fill='#fff' fill-opacity='.5'/>"
+};
+// which emblem goes on aces / card backs and which on face cards, plus the colour used on card backs
+const THEME_EMB = {
+  vegas: { ace: 'burst', face: 'seven', col: '#ffd54a' }, montecarlo: { ace: 'roulette', face: 'crown', col: '#d4af37' },
+  macau: { ace: 'lotus', face: 'lantern', col: '#f2c14e' }, atlantic: { ace: 'anchor', face: 'sailboat', col: '#e8f6fb' },
+  singapore: { ace: 'crescent', face: 'bayhotel', col: '#d6fff8' }, london: { ace: 'tudor', face: 'bigben', col: '#f1ead6' },
+  neworleans: { ace: 'fleur', face: 'mask', col: '#f2d98a' }, biloxi: { ace: 'magnolia', face: 'lighthouse', col: '#fff7ed' },
+  westwest: { ace: 'sheriff', face: 'cowboyhat', col: '#f0dba8' }
+};
+function refreshEmblems() {
+  document.querySelectorAll('use').forEach(u => { const h = u.getAttribute('href'); u.setAttribute('href', ''); u.setAttribute('href', h); });
+}
+
+function skyUrl(inner) { return 'url("data:image/svg+xml,' + encodeURIComponent(SVG_HEAD + inner + '</svg>') + '")'; }
+
+function applyTheme(id) {
+  if (!THEMES[id]) id = 'vegas';
+  rules.theme = id;
+  const th = THEMES[id], look = LOOK[id] || {}, root = document.documentElement, vars = Object.assign({}, BASE_VARS, th.vars);
+  for (const k in vars) root.style.setProperty(k, vars[k]);
+  root.style.setProperty('--font-title', look.font || 'Georgia, serif');
+  root.style.setProperty('--title-shadow', look.glow || '0 2px 4px #000');
+  root.style.setProperty('--felt-pattern', look.pattern || BASE_PATTERN);
+  root.style.setProperty('--sky', look.sky ? skyUrl(look.sky) : 'none');
+  $('cityMark').textContent = th.name;
+  const em = THEME_EMB[id] || THEME_EMB.vegas;
+  $('emb-ace').innerHTML = EMB[em.ace]; $('emb-face').innerHTML = EMB[em.face];
+  root.style.setProperty('--emb-col', em.col);
+  refreshEmblems();
+  document.body.dataset.chip = th.chip;
+  DENOMS.forEach((d, i) => { const s = th.chips[i]; d.c = s.c; d.t = s.t; d.ts = s.ts; d.edge = s.edge; d.ring = s.ring; });
+  const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.setAttribute('content', vars['--bg-a']);
+  $('themeSel').value = id;
+  buildChipButtons();
+  updateUI();
+  if (ambOn) startAmbient();
+  saveState();
+}
+
+/* ====================== Ambient background sound & jingles (all generated in the browser, no recordings) ====================== */
+let ambOn = false, ambGainNode = null, ambNodes = [], ambTimers = [];
+const AMB_VOL = { low: 0.35, med: 0.7, high: 1.1 };
+// per-city loudness balance, set from offline measurements so every city's ambience sits at about the same level
+const AMB_TRIM = { vegas: 2.5, montecarlo: 0.86, macau: 1.21, atlantic: 2.5, singapore: 0.88, london: 0.95, neworleans: 0.54, biloxi: 1.84, westwest: 0.64 };
+// same idea for the win / blackjack / loss jingles (aims for a similar peak level)
+const STING_TRIM = {
+  vegas: { win: 2.3, bj: 2.0, lose: 3 }, montecarlo: { win: 1.07, bj: 0.73, lose: 1.76 }, macau: { win: 1.07, bj: 0.83, lose: 3 },
+  atlantic: { win: 2.0, bj: 1.67, lose: 3 }, singapore: { win: 1.2, bj: 1.07, lose: 2.5 }, london: { win: 1.43, bj: 0.86, lose: 1.0 },
+  neworleans: { win: 1.25, bj: 0.64, lose: 3 }, biloxi: { win: 1.5, bj: 1.5, lose: 2.5 }, westwest: { win: 0.59, bj: 0.43, lose: 1.1 } };
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+/* ---- room echo (reverb) and output buses ---- */
+let reverbNode = null, stingBus = null;
+function getReverb() {
+  if (reverbNode) return reverbNode;
+  const c = audioCtx, len = Math.floor(c.sampleRate * 2.4), buf = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.8); }
+  reverbNode = c.createConvolver(); reverbNode.buffer = buf; reverbNode.connect(c.destination);
+  return reverbNode;
+}
+function makeBus(wet) {    // a volume knob that feeds the speakers directly plus a little room echo
+  const c = audioCtx, bus = c.createGain(), send = c.createGain();
+  send.gain.value = wet; bus.connect(c.destination); bus.connect(send); send.connect(getReverb());
+  bus._send = send; return bus;
+}
+function getStingBus() { if (!stingBus) stingBus = makeBus(0.2); return stingBus; }
+function resetAudioCaches() { reverbNode = null; stingBus = null; }
+
+/* ---- instruments: each plays one note into "out" at "start" seconds from now ---- */
+function envGain(out, t0, peak, attack, dur, mid) {
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(peak, t0 + attack);
+  if (mid) g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * mid), t0 + Math.min(0.35, dur * 0.4));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  g.connect(out); return g;
+}
+function iOsc(type, f, t0, dur, dest, cents) {
+  const o = audioCtx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t0);
+  if (cents) o.detune.value = cents; o.connect(dest); o.start(t0); o.stop(t0 + dur + 0.05); return o;
+}
+function iPiano(out, f, start, vol, dur, honky) {      // honky = saloon piano (brighter, slightly out of tune)
+  const c = audioCtx, t0 = anow() + start, d = dur || 2.5, g = envGain(out, t0, vol, 0.006, d, 0.3), lp = c.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(9000, f * (honky ? 14 : 9)), t0);
+  lp.frequency.exponentialRampToValueAtTime(Math.max(500, f * 2.5), t0 + d * 0.6); lp.connect(g);
+  (honky ? [[1, 1], [2, .6], [3, .4], [4, .25], [5, .15]] : [[1, 1], [2, .42], [3, .2], [4, .1], [5, .05]]).forEach(([m, a]) => {
+    const pg = c.createGain(); pg.gain.value = a; pg.connect(lp); iOsc('sine', f * m, t0, d, pg, honky ? Math.random() * 16 - 8 : 0); });
+  if (honky) { const pg = c.createGain(); pg.gain.value = 0.7; pg.connect(lp); iOsc('triangle', f * 1.007, t0, d, pg); }
+  noise(start, 0.025, vol * 0.6, 3000, out);
+}
+function iPluck(out, f, start, vol, dur, bendFrom) {   // guitar / zither style
+  const c = audioCtx, t0 = anow() + start, g = envGain(out, t0, vol, 0.004, dur || 1.4, 0.35), lp = c.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(f * 8, t0); lp.frequency.exponentialRampToValueAtTime(f * 1.6, t0 + 0.3); lp.connect(g);
+  const o = iOsc('sawtooth', f, t0, dur || 1.4, lp);
+  if (bendFrom) { o.frequency.setValueAtTime(bendFrom, t0); o.frequency.exponentialRampToValueAtTime(f, t0 + 0.18); }
+  const pg = c.createGain(); pg.gain.value = 0.3; pg.connect(lp); iOsc('triangle', f * 2, t0, dur || 1.4, pg);
+}
+function iBrass(out, f, start, vol, dur, muted) {      // trumpet; muted = nasal "wah" tone
+  const c = audioCtx, t0 = anow() + start, g = c.createGain(), lp = c.createBiquadFilter();
+  g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.05);
+  g.gain.setValueAtTime(vol * 0.85, t0 + Math.max(0.06, dur - 0.12)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.05);
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(f * 1.5, t0); lp.frequency.exponentialRampToValueAtTime(f * (muted ? 3.2 : 5), t0 + 0.09);
+  lp.frequency.exponentialRampToValueAtTime(f * (muted ? 2.6 : 3.6), t0 + 0.3);
+  lp.connect(g);
+  if (muted) { const pk = c.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 1100; pk.gain.value = 9; pk.Q.value = 2; g.connect(pk); pk.connect(out); } else g.connect(out);
+  const o = iOsc('sawtooth', f, t0, dur + 0.05, lp); iOsc('square', f, t0, dur + 0.05, lp, 4);
+  const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 5.5; lg.gain.setValueAtTime(0, t0); lg.gain.linearRampToValueAtTime(14, t0 + Math.min(0.5, dur));
+  l.connect(lg); lg.connect(o.detune); l.start(t0); l.stop(t0 + dur + 0.1);
+}
+function iBell(out, f, start, vol, dur) {              // bell / gong / chime
+  const t0 = anow() + start, d = dur || 3;
+  [[1, 1, 1], [2, .55, .7], [2.76, .5, .5], [5.4, .25, .3], [8.93, .12, .2]].forEach(([m, a, k]) => {
+    const g = audioCtx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol * a, t0 + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d * k); g.connect(out); iOsc('sine', f * m, t0, d * k, g); });
+}
+function iBass(out, f, start, vol, dur) {              // upright / sub bass
+  const c = audioCtx, t0 = anow() + start, g = envGain(out, t0, vol, 0.012, dur || 0.5, 0.45), lp = c.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 700; lp.connect(g);
+  const o = iOsc('sine', f, t0, dur || 0.5, lp); o.frequency.setValueAtTime(f * 1.04, t0); o.frequency.exponentialRampToValueAtTime(f, t0 + 0.05);
+  const pg = c.createGain(); pg.gain.value = 0.35; pg.connect(lp); iOsc('triangle', f * 2, t0, dur || 0.5, pg);
+}
+function iEPiano(out, f, start, vol, dur) {            // electric (Rhodes-style) piano
+  const c = audioCtx, t0 = anow() + start, d = dur || 2.4, g = envGain(out, t0, vol, 0.006, d, 0.4);
+  [[1, 1], [2, .22], [3, .06]].forEach(([m, a]) => { const pg = c.createGain(); pg.gain.value = a; pg.connect(g); iOsc('sine', f * m, t0, d, pg); });
+  const tg = envGain(out, t0, vol * 0.18, 0.002, 0.18); iOsc('sine', f * 7, t0, 0.2, tg);
+}
+function iPad(out, f, start, vol, dur) {               // slow string-like pad
+  const c = audioCtx, t0 = anow() + start, g = c.createGain(), lp = c.createBiquadFilter();
+  g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + dur * 0.4); g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+  lp.type = 'lowpass'; lp.frequency.value = 800; lp.connect(g); g.connect(out);
+  iOsc('sawtooth', f, t0, dur, lp, -7); iOsc('sawtooth', f, t0, dur, lp, 7);
+}
+function iErhu(out, f, start, vol, dur, fromRatio) {   // two-string fiddle with slides and vibrato
+  const c = audioCtx, t0 = anow() + start, g = c.createGain(), bp = c.createBiquadFilter(), lp = c.createBiquadFilter();
+  g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.15); g.gain.setValueAtTime(vol, t0 + Math.max(0.16, dur - 0.2)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  bp.type = 'bandpass'; bp.frequency.value = f * 2.2; bp.Q.value = 1.1; lp.type = 'lowpass'; lp.frequency.value = 3200;
+  bp.connect(lp); lp.connect(g); g.connect(out);
+  const o = iOsc('sawtooth', f, t0, dur, bp);
+  if (fromRatio) { o.frequency.setValueAtTime(f * fromRatio, t0); o.frequency.exponentialRampToValueAtTime(f, t0 + 0.14); }
+  const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 5.5; lg.gain.setValueAtTime(0, t0); lg.gain.linearRampToValueAtTime(18, t0 + 0.4);
+  l.connect(lg); lg.connect(o.detune); l.start(t0); l.stop(t0 + dur + 0.1);
+}
+function iWhistle(out, f, start, vol, dur) {           // steamboat whistle: three tones together
+  const t0 = anow() + start, g = envGain(out, t0, vol, 0.12, dur, 0.8);
+  [1, 1.26, 1.5].forEach((m, i) => iOsc('sine', f * m, t0, dur, g, i * 3));
+}
+function iClick(out, start, vol, freq) { noise(start, 0.02, vol, freq || 3200, out); }
+function iHat(out, start, vol) { noise(start, 0.05, vol, 8000, out); }
+
+// bind an instrument to the ambient bus / the jingle bus
+const wrapOut = (getOut, fn) => (...a) => { const o = getOut(); if (o) fn(o, ...a); };
+const ambOut = () => (ambOn && ambGainNode) ? ambGainNode : null;
+const A = { piano: wrapOut(ambOut, iPiano), pluck: wrapOut(ambOut, iPluck), brass: wrapOut(ambOut, iBrass), bell: wrapOut(ambOut, iBell),
+  bass: wrapOut(ambOut, iBass), ep: wrapOut(ambOut, iEPiano), pad: wrapOut(ambOut, iPad), erhu: wrapOut(ambOut, iErhu),
+  whistle: wrapOut(ambOut, iWhistle), click: wrapOut(ambOut, iClick), hat: wrapOut(ambOut, iHat),
+  tone: (f, s, d, ty, v, e) => { const o = ambOut(); if (o) tone(f, s, d, ty, v, e, o); },
+  noise: (s, d, v, f) => { const o = ambOut(); if (o) noise(s, d, v, f, o); } };
+const T = { piano: wrapOut(getStingBus, iPiano), pluck: wrapOut(getStingBus, iPluck), brass: wrapOut(getStingBus, iBrass), bell: wrapOut(getStingBus, iBell),
+  bass: wrapOut(getStingBus, iBass), ep: wrapOut(getStingBus, iEPiano), erhu: wrapOut(getStingBus, iErhu), whistle: wrapOut(getStingBus, iWhistle),
+  tone: (f, s, d, ty, v, e) => { const o = getStingBus(); if (o) tone(f, s, d, ty, v, e, o); },
+  noise: (s, d, v, f) => { const o = getStingBus(); if (o) noise(s, d, v, f, o); } };
+
+/* ---- scene helpers ---- */
+// endless filtered noise (crowd murmur, waves, wind, rain); optional slow swell in loudness
+function ambBed(filterType, freq, q, vol, lfoHz, lfoDepth) {
+  const c = audioCtx, n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = c.createBufferSource(); s.buffer = buf; s.loop = true;
+  const f = c.createBiquadFilter(); f.type = filterType; f.frequency.value = freq; f.Q.value = q || 0.7;
+  const g = c.createGain(); g.gain.value = vol;
+  s.connect(f); f.connect(g); g.connect(ambGainNode); s.start(); ambNodes.push(s);
+  if (lfoHz) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = lfoHz; lg.gain.value = lfoDepth; l.connect(lg); lg.connect(g.gain); l.start(); ambNodes.push(l); }
+  return g;
+}
+function ambEvery(minS, maxS, fn) {
+  const loop = () => { if (!ambOn) return; try { fn(); } catch (e) {} ambTimers.push(setTimeout(loop, (minS + Math.random() * (maxS - minS)) * 1000)); };
+  ambTimers.push(setTimeout(loop, 300 + Math.random() * 700));
+}
+function ambBeat(bpm, fn) {
+  let i = 0; const ms = 60000 / bpm;
+  const loop = () => { if (!ambOn) return; try { fn(i++); } catch (e) {} ambTimers.push(setTimeout(loop, ms)); };
+  loop();
+}
+
+const AMB_SCENES = {
+  vegas() {            // casino floor: crowd, slot-machine jingles, coin showers, a cheer from the craps table, a jackpot siren
+    ambBed('bandpass', 700, 0.6, 0.05, 0.13, 0.02); ambBed('highpass', 3500, 0.5, 0.004);
+    const P = [72, 74, 76, 79, 81, 84];
+    ambEvery(2, 5, () => { const n = 4 + Math.floor(Math.random() * 3), b = Math.floor(Math.random() * 2);
+      for (let i = 0; i < n; i++) { const m = P[Math.min(5, b + i)]; A.tone(mtof(m), i * 0.075, 0.09, 'square', 0.022); A.tone(mtof(m), i * 0.075 + 0.32, 0.09, 'square', 0.01); } });
+    ambEvery(9, 16, () => { const n = 10 + Math.floor(Math.random() * 6); for (let i = 0; i < n; i++) A.bell(3000 + Math.random() * 2500, i * 0.045 + Math.random() * 0.02, 0.014, 0.25); });
+    ambEvery(14, 28, () => A.noise(0, 1.3, 0.07, 1500));
+    ambEvery(40, 70, () => { for (let k = 0; k < 6; k++) A.tone(k % 2 ? 900 : 700, k * 0.17, 0.16, 'sine', 0.03); for (let i = 0; i < 14; i++) A.bell(3200 + Math.random() * 2000, 1 + i * 0.05, 0.014, 0.25); });
+  },
+  montecarlo() {       // grand piano arpeggios with strings, and the click of a roulette ball
+    ambBed('lowpass', 380, 0.5, 0.02);
+    const chords = [[45, 57, 60, 64, 67, 71], [41, 53, 57, 60, 64, 67], [38, 50, 53, 57, 60, 64], [40, 52, 56, 59, 62, 65]]; let ci = -1;
+    ambBeat(96, i => { const st = i % 8; if (st === 0) ci = (ci + 1) % 4; const ch = chords[ci];
+      if (st === 0) { A.piano(mtof(ch[0]), 0, 0.12, 5); A.pad(mtof(ch[1]), 0, 0.02, 5.5); A.pad(mtof(ch[3]), 0, 0.015, 5.5); }
+      A.piano(mtof(ch[[1, 2, 3, 4, 5, 4, 3, 2][st]] + (st % 4 === 2 ? 12 : 0)), 0.01, st % 4 === 0 ? 0.08 : 0.06, 3);
+      if (Math.random() < 0.12) A.piano(mtof(ch[5] + 12), 0.2, 0.04, 2.5); });
+    ambEvery(20, 36, () => { let gap = 0.06, t = 0; for (let k = 0; k < 16; k++) { A.click(t, 0.05, 3000 + k * 40); t += gap; gap *= 1.17; } A.click(t + 0.1, 0.06, 2400); });
+  },
+  macau() {            // zither runs, fiddle melodies, gong, mahjong tiles and firecrackers
+    ambBed('bandpass', 600, 0.6, 0.035, 0.1, 0.012);
+    const P = [62, 64, 66, 69, 71, 74, 76, 78, 81];
+    ambEvery(2.2, 5, () => { const up = Math.random() < 0.6, n = 5 + Math.floor(Math.random() * 4), s = Math.floor(Math.random() * 3);
+      for (let k = 0; k < n; k++) { const idx = Math.max(0, Math.min(8, up ? s + k : s + n - k)); A.pluck(mtof(P[idx]), k * 0.075, 0.07, 1.6); }
+      A.pluck(mtof(pick(P)), n * 0.075 + 0.15, 0.08, 2.2); });
+    ambEvery(10, 18, () => { const ph = [69, 71, 74, 76, 74, 71], len = 3 + Math.floor(Math.random() * 3); let t = 0;
+      for (let k = 0; k < len; k++) { const d = 0.9 + Math.random() * 1.1; A.erhu(mtof(pick(ph)), t, 0.05, d, 0.94); t += d * 0.95; } });
+    ambEvery(20, 35, () => { A.bell(98, 0, 0.1, 7); A.bell(147, 0.02, 0.05, 6); A.noise(0, 1.6, 0.03, 300); });
+    ambEvery(7, 14, () => { let t = 0; const n = 18 + Math.floor(Math.random() * 12); for (let k = 0; k < n; k++) { A.click(t, 0.035 + Math.random() * 0.02, 2600 + Math.random() * 1800); t += 0.03 + Math.random() * 0.05; } });
+    ambEvery(50, 90, () => { let t = 0; for (let k = 0; k < 14; k++) { A.noise(t, 0.03, 0.12 * (1 - k / 16), 1800 + Math.random() * 1500); t += 0.04 + Math.random() * 0.05; } });
+  },
+  atlantic() {         // surf, boardwalk crowd, gulls, a far-off carnival organ, a bell buoy
+    ambBed('lowpass', 450, 0.5, 0.05, 0.11, 0.04); ambBed('bandpass', 1400, 0.6, 0.012, 0.11, 0.01); ambBed('bandpass', 650, 0.6, 0.02, 0.07, 0.008);
+    const gull = t => { const f = 1500 + Math.random() * 500; A.tone(f, t, 0.28, 'sine', 0.03, f * 0.72); A.tone(f * 2.01, t, 0.28, 'sine', 0.008, f * 1.4); A.tone(f * 1.1, t + 0.34, 0.4, 'sine', 0.026, f * 0.7); };
+    ambEvery(8, 18, () => { gull(0); if (Math.random() < 0.5) gull(0.9); });
+    ambEvery(30, 55, () => { [72, 76, 79, 76, 72, 76, 79, 84, 79, 76, 72, 67].forEach((m, i) => { A.tone(mtof(m), i * 0.34, 0.3, 'square', 0.013); A.tone(mtof(m - 12), i * 0.34, 0.3, 'triangle', 0.015); }); });
+    ambEvery(18, 36, () => { A.bell(392, 0, 0.04, 3); A.bell(392, 1.4, 0.03, 3); });
+  },
+  singapore() {        // chill lounge: electric piano, sub bass, soft kick and shaker
+    ambBed('lowpass', 220, 0.5, 0.03);
+    const chords = [[50, 57, 60, 64, 69], [55, 58, 62, 65, 69], [48, 55, 59, 62, 64], [53, 57, 60, 64, 67]]; let ci = -1;
+    ambBeat(200, i => { const s = i % 16; if (s === 0) ci = (ci + 1) % 4; const ch = chords[ci];
+      A.hat(0, s % 2 ? 0.03 : 0.018);
+      if (s % 8 === 0) A.tone(120, 0, 0.22, 'sine', 0.14, 45);
+      if (s === 0 || s === 10) ch.slice(1).forEach((m, k) => A.ep(mtof(m), k * 0.012, 0.045, 2.6));
+      if (s === 0) A.bass(mtof(ch[0] - 12), 0, 0.14, 2.4);
+      if (s === 6) A.bass(mtof(ch[0] - 12), 0, 0.1, 0.8);
+      if (s % 4 === 2 && Math.random() < 0.35) A.ep(mtof(pick(ch.slice(1)) + 12), 0, 0.03, 1.6); });
+  },
+  london() {           // rain on the window, pub murmur, ticking clock, Westminster chimes, distant thunder
+    ambBed('highpass', 1800, 0.5, 0.022, 0.05, 0.008); ambBed('bandpass', 5000, 0.8, 0.008); ambBed('bandpass', 500, 0.6, 0.03, 0.08, 0.012);
+    ambBeat(60, i => A.noise(0, 0.03, 0.18, i % 2 ? 2800 : 2200));
+    ambEvery(55, 75, () => { [[68, 0], [66, 0.95], [64, 1.9], [59, 2.85]].forEach(([m, t]) => A.bell(mtof(m), t, 0.07, 3.2));
+      if (Math.random() < 0.4) { const n = 1 + Math.floor(Math.random() * 3); for (let k = 0; k < n; k++) A.bell(165, 5 + k * 3, 0.12, 6); } });
+    ambEvery(40, 80, () => A.noise(0, 4, 0.10, 110));
+  },
+  neworleans() {       // a small jazz combo: walking bass, brushes, piano comping, muted trumpet licks over a 12-bar blues
+    ambBed('bandpass', 550, 0.6, 0.02, 0.1, 0.008);
+    const bpm = 112, beat = 60 / bpm, form = ['I', 'I', 'I', 'I', 'IV', 'IV', 'I', 'I', 'V', 'IV', 'I', 'V'];
+    const walk = { I: [46, 50, 53, 55], IV: [51, 55, 58, 57], V: [53, 57, 60, 59] }, comp = { I: [56, 62], IV: [61, 67], V: [63, 69] };
+    const licks = [[[0, 0, .5], [3, .66, .33], [5, 1, 1], [6, 2, .5], [7, 2.66, .33], [5, 3, 1]], [[7, 0, .66], [5, .66, .33], [3, 1, 1], [0, 2, 1], [3, 3, .5], [0, 3.5, .5]],
+      [[5, .5, .5], [7, 1, .5], [10, 1.5, 1.5], [7, 3, .5], [6, 3.5, .5]], [[0, 0, 1], [3, 1, .5], [5, 1.5, .5], [7, 2, 1.5], [10, 3.5, .5]]];
+    ambBeat(bpm, i => { const bar = Math.floor(i / 4) % 12, st = i % 4, ch = form[bar];
+      A.bass(mtof(walk[ch][st]), 0, 0.13, beat * 0.9);
+      A.hat(0, 0.035); A.hat(beat * 0.66, 0.025);
+      if (st % 2 === 1) A.noise(0, 0.12, 0.05, 3500);
+      if (st % 2 === 1 && Math.random() < 0.5) comp[ch].forEach(m => A.piano(mtof(m), beat * 0.66, 0.045, 0.6));
+      if (st === 0 && bar % 2 === 0 && Math.random() < 0.65) pick(licks).forEach(([semi, sb, db]) => A.brass(mtof(70 + semi), sb * beat, 0.05, db * beat, true)); });
+  },
+  biloxi() {           // gulf surf, crickets, slow blues guitar with string bends, riverboat whistle, foghorn
+    ambBed('lowpass', 600, 0.5, 0.04, 0.1, 0.03);
+    ambEvery(0.35, 1.1, () => { for (let k = 0; k < 3; k++) A.tone(4200 + Math.random() * 350, k * 0.065, 0.04, 'sine', 0.011); });
+    const P = [57, 60, 62, 63, 64, 67, 69];
+    ambEvery(2, 5, () => { const n = 2 + Math.floor(Math.random() * 3); let t = 0; for (let k = 0; k < n; k++) { const m = pick(P); A.pluck(mtof(m), t, 0.075, 1.4, Math.random() < 0.5 ? mtof(m - 2) : null); t += 0.35 + Math.random() * 0.5; } });
+    ambEvery(55, 95, () => A.whistle(196, 0, 0.05, 2.2));
+    ambEvery(30, 60, () => { A.tone(110, 0, 2.4, 'sine', 0.05, 98); A.tone(220, 0, 2.4, 'sine', 0.015, 196); });
+  },
+  westwest() {         // desert wind, ragtime piano in the saloon (with breaks), spurs, a coyote
+    ambBed('bandpass', 300, 0.8, 0.045, 0.06, 0.03); ambBed('bandpass', 900, 3, 0.007, 0.05, 0.005);
+    const bass = [[36, 43], [41, 48], [43, 50], [36, 43]], chords = [[60, 64, 67], [60, 65, 69], [59, 62, 65, 67], [60, 64, 67]];
+    const mel = { 0: 76, 3: 79, 6: 76, 8: 72, 11: 76, 14: 79, 16: 77, 19: 81, 22: 77, 24: 72, 27: 77, 30: 81, 32: 79, 35: 83, 38: 79, 40: 74, 43: 77, 46: 79, 48: 76, 51: 72, 54: 79, 56: 76, 60: 72, 62: 67 };
+    let resting = false, restLoops = 0;
+    ambBeat(480, i => { const s = i % 64;
+      if (s === 0) { if (restLoops > 0) { restLoops--; resting = true; } else { resting = false; if (Math.random() < 0.3) restLoops = 1; } }
+      if (resting) return;
+      const bar = Math.floor(s / 16), st = s % 16;
+      if (st === 0) A.piano(mtof(bass[bar][0]), 0, 0.1, 0.5, true);
+      if (st === 8) A.piano(mtof(bass[bar][1]), 0, 0.09, 0.5, true);
+      if (st === 4 || st === 12) chords[bar].forEach(m => A.piano(mtof(m), 0, 0.04, 0.3, true));
+      if (mel[s] !== undefined) A.piano(mtof(mel[s]), 0, 0.075, 0.6, true); });
+    ambEvery(14, 25, () => { for (let k = 0; k < 5; k++) A.tone(3000 + Math.random() * 1500, k * 0.04, 0.25, 'sine', 0.02); });
+    ambEvery(45, 85, () => { A.tone(520, 0, 0.9, 'sine', 0.035, 900); A.tone(900, 0.9, 1.3, 'sine', 0.03, 640); A.tone(1040, 0.9, 1.3, 'sine', 0.008, 720); });
+  }
+};
+
+/* ---- jingles for winning / blackjack / losing, one set per city ---- */
+const STINGS = {
+  vegas: {   // slot-machine jackpot, siren and coins; "wah-wah-wah-wahhh" trombone for a loss
+    win() { for (let i = 0; i < 8; i++) T.tone(mtof(72 + [0, 2, 4, 7, 9, 12, 14, 16][i]), i * 0.06, 0.1, 'square', 0.05); for (let i = 0; i < 10; i++) T.bell(3000 + Math.random() * 2500, 0.5 + i * 0.05, 0.05, 0.3); },
+    bj() { for (let k = 0; k < 8; k++) T.tone(k % 2 ? 900 : 700, k * 0.14, 0.14, 'sine', 0.07); for (let i = 0; i < 18; i++) T.bell(3000 + Math.random() * 2500, 0.2 + i * 0.06, 0.05, 0.3); [72, 76, 79, 84].forEach((m, i) => T.tone(mtof(m), 1.1 + i * 0.08, 0.4, 'square', 0.05)); },
+    lose() { [[392, 0], [370, 0.28], [349, 0.56]].forEach(([f, t]) => T.tone(f, t, 0.28, 'sawtooth', 0.06, f * 0.96)); T.tone(330, 0.84, 0.7, 'sawtooth', 0.06, 247); } },
+  montecarlo: {   // piano flourish and a bell; soft minor chord for a loss
+    win() { [60, 64, 67, 71, 74, 79].forEach((m, i) => T.piano(mtof(m), i * 0.09, 0.09, 2.2)); T.bell(mtof(96), 0.6, 0.04, 2); },
+    bj() { [48, 55, 60, 64, 67, 71, 74, 79, 83, 86].forEach((m, i) => T.piano(mtof(m), i * 0.07, 0.09, 2.6)); T.bell(mtof(96), 0.8, 0.05, 3); T.bell(mtof(103), 1.0, 0.03, 3); },
+    lose() { T.piano(mtof(57), 0, 0.1, 1.8); T.piano(mtof(52), 0.35, 0.1, 2.2); T.piano(mtof(45), 0.7, 0.08, 2.6); } },
+  macau: {   // zither glissando and gong; firecrackers on blackjack; a sliding fiddle note for a loss
+    win() { for (let k = 0; k < 8; k++) T.pluck(mtof([62, 64, 66, 69, 71, 74, 78, 81][k]), k * 0.06, 0.08, 1.4); T.bell(147, 0.5, 0.06, 4); },
+    bj() { T.bell(98, 0, 0.12, 6); for (let k = 0; k < 9; k++) T.pluck(mtof([62, 64, 66, 69, 71, 74, 78, 81, 86][k]), 0.1 + k * 0.055, 0.08, 1.6); for (let k = 0; k < 14; k++) T.noise(0.8 + k * 0.05 + Math.random() * 0.03, 0.03, 0.2 * (1 - k / 18), 2200 + Math.random() * 1500); },
+    lose() { T.erhu(mtof(64), 0, 0.08, 1.4, 1.12); } },
+  atlantic: {   // ship's bells; a foghorn for a loss
+    win() { [0, 0.28, 0.56].forEach(t => T.bell(1568, t, 0.07, 1.2)); T.bell(1175, 0.84, 0.06, 1.6); for (let i = 0; i < 5; i++) T.tone(mtof(84 + [0, 4, 7, 4, 0][i]), 1.0 + i * 0.1, 0.18, 'square', 0.02); },
+    bj() { [0, 0.25, 0.5, 0.75, 1.0].forEach(t => T.bell(1568, t, 0.08, 1.2)); const f = 1700; T.tone(f, 1.3, 0.28, 'sine', 0.04, f * 0.72); T.tone(f * 1.1, 1.64, 0.4, 'sine', 0.035, f * 0.7); },
+    lose() { T.tone(98, 0, 1.3, 'sawtooth', 0.045, 92); T.tone(147, 0, 1.3, 'sine', 0.05, 138); } },
+  singapore: {   // electric-piano arpeggio and shimmer; two falling notes for a loss
+    win() { [62, 65, 69, 72, 76].forEach((m, i) => T.ep(mtof(m), i * 0.1, 0.07, 2)); T.bell(mtof(100), 0.55, 0.03, 2); },
+    bj() { [50, 57, 62, 65, 69, 72, 76, 81].forEach((m, i) => T.ep(mtof(m), i * 0.08, 0.07, 2.4)); for (let k = 0; k < 6; k++) T.bell(mtof(96 + k * 2), 0.7 + k * 0.08, 0.025, 1.6); },
+    lose() { T.ep(mtof(65), 0, 0.08, 1.6); T.ep(mtof(58), 0.3, 0.08, 2.2); } },
+  london: {   // Westminster chimes; Big Ben's bong on blackjack; one low bell for a loss
+    win() { [[68, 0], [66, 0.5], [64, 1], [59, 1.5]].forEach(([m, t]) => T.bell(mtof(m), t, 0.09, 2.6)); },
+    bj() { [[68, 0], [66, 0.45], [64, 0.9], [59, 1.35]].forEach(([m, t]) => T.bell(mtof(m), t, 0.09, 2.4)); T.bell(165, 2.2, 0.16, 6); },
+    lose() { T.bell(165, 0, 0.14, 4); } },
+  neworleans: {   // muted trumpet licks; sad trombone for a loss
+    win() { [[70, 0, .14], [73, .15, .14], [75, .3, .14], [77, .45, .5]].forEach(([m, t, d]) => T.brass(mtof(m), t, 0.07, d, true)); },
+    bj() { [[70, 0, .12], [70, .14, .12], [75, .28, .12], [82, .44, .7]].forEach(([m, t, d]) => T.brass(mtof(m), t, 0.08, d, true)); [58, 62, 65, 68, 72, 77].forEach((m, i) => T.piano(mtof(m), 0.5 + i * 0.05, 0.06, 1.5)); },
+    lose() { [[233, 0], [220, 0.4], [208, 0.8]].forEach(([f, t]) => T.tone(f, t, 0.38, 'sawtooth', 0.06, f * 0.95)); T.tone(196, 1.2, 0.9, 'sawtooth', 0.06, 130); } },
+  biloxi: {   // slide guitar bending up, a riverboat whistle; a slow slide down for a loss
+    win() { [57, 61, 64].forEach((m, i) => T.pluck(mtof(m), i * 0.04, 0.08, 1.6, mtof(m - 2))); T.whistle(392, 0.5, 0.04, 0.5); },
+    bj() { [57, 61, 64, 69].forEach((m, i) => T.pluck(mtof(m), i * 0.04, 0.08, 1.8, mtof(m - 2))); T.whistle(294, 0.5, 0.05, 0.9); T.whistle(294, 1.6, 0.05, 1.4); },
+    lose() { T.pluck(mtof(57), 0, 0.08, 1.4, mtof(62)); T.pluck(mtof(52), 0.5, 0.08, 1.8, mtof(57)); } },
+  westwest: {   // honky-tonk piano runs; a ricochet on blackjack; descending "womp womp" for a loss
+    win() { [72, 74, 76, 77, 79, 81, 84].forEach((m, i) => T.piano(mtof(m), i * 0.055, 0.07, 0.5, true)); [60, 64, 67, 72].forEach(m => T.piano(mtof(m), 0.45, 0.06, 1.0, true)); },
+    bj() { [72, 74, 76, 77, 79, 81, 84, 88].forEach((m, i) => T.piano(mtof(m), i * 0.05, 0.07, 0.5, true)); [60, 64, 67, 72].forEach(m => T.piano(mtof(m), 0.5, 0.06, 1.0, true)); T.tone(3200, 0.9, 0.35, 'sawtooth', 0.04, 300); T.noise(0.9, 0.05, 0.25, 2500); },
+    lose() { [67, 64, 60].forEach((m, i) => T.piano(mtof(m), i * 0.35, 0.08, 0.7, true)); T.piano(mtof(55), 1.1, 0.09, 1.4, true); } }
+};
+
+function startAmbient() {
+  stopAmbient();
+  if (!rules.ambient || !rules.sound) { updateAmbBtn(); return; }
+  const c = ac(); if (!c) return;
+  ambOn = true;
+  const trim = AMB_TRIM[THEMES[rules.theme].amb] || 1;
+  ambGainNode = makeBus(0.3);
+  ambGainNode.gain.setValueAtTime(0.0001, c.currentTime);
+  ambGainNode.gain.linearRampToValueAtTime((AMB_VOL[rules.ambVol] || 0.7) * trim, c.currentTime + 1.5);
+  const scene = AMB_SCENES[THEMES[rules.theme].amb]; if (scene) scene();
+  updateAmbBtn();
+}
+function stopAmbient() {
+  ambOn = false; ambTimers.forEach(clearTimeout); ambTimers = [];
+  const g = ambGainNode, nodes = ambNodes; ambNodes = []; ambGainNode = null;
+  if (g && audioCtx) {
+    try { g.gain.cancelScheduledValues(audioCtx.currentTime); g.gain.setTargetAtTime(0, audioCtx.currentTime, 0.15); } catch (e) {}
+    setTimeout(() => { nodes.forEach(n => { try { n.stop(); } catch (e) {} }); try { g.disconnect(); if (g._send) g._send.disconnect(); } catch (e) {} }, 900);
+  }
+  updateAmbBtn();
+}
+function updateAmbBtn() { const b = $('ambBtn'); if (b) b.classList.toggle('on', !!(rules.ambient && rules.sound)); }
 
 /* ====================== Game state ====================== */
 let shoe = [], shoeTotal = 0, rc = 0, needShuffle = true;
@@ -599,10 +1212,11 @@ const PIPS = {
 };
 function faceHTML(c) {
   const corner = pos => '<div class="corner ' + pos + '"><span>' + c.r + '</span><span>' + c.s + '</span></div>';
+  const emb = id => '<svg class="emb" viewBox="0 0 100 100"><use href="#' + id + '"/></svg>';
   let mid;
-  if (c.r === 'A') mid = '<div class="pips"><span class="pip big" style="left:50%;top:50%">' + c.s + '</span></div>';
-  else if ('JQK'.includes(c.r)) mid = '<div class="facecard"><b>' + c.r + '</b><i>' + c.s + '</i></div>';
-  else mid = '<div class="pips">' + PIPS[c.r].map(p =>
+  if (c.r === 'A') mid = '<div class="aceEmb">' + emb('emb-ace') + '<span>' + c.s + '</span></div>';
+  else if ('JQK'.includes(c.r)) mid = '<div class="facecard">' + emb('emb-face') + '<b>' + c.r + '</b><i>' + c.s + '</i></div>';
+  else mid = emb('emb-ace').replace('class="emb"', 'class="emb wm"') + '<div class="pips">' + PIPS[c.r].map(p =>
       '<span class="pip' + (p[1] > 50 ? ' flip' : '') + '" style="left:' + p[0] + '%;top:' + p[1] + '%">' + c.s + '</span>').join('') + '</div>';
   return corner('tl') + mid + corner('br');
 }
@@ -610,7 +1224,7 @@ function makeCardEl(c, faceDown) {
   const el = document.createElement('div');
   el.className = 'card' + (faceDown ? ' down' : '');
   const red = (c.s === '♥' || c.s === '♦') ? ' red' : '';
-  el.innerHTML = '<div class="inner"><div class="face' + red + '">' + faceHTML(c) + '</div><div class="back"></div></div>';
+  el.innerHTML = '<div class="inner"><div class="face' + red + '">' + faceHTML(c) + '</div><div class="back"><div class="backEmb"><svg class="emb" viewBox="0 0 100 100"><use href="#emb-ace"/></svg></div></div></div>';
   return el;
 }
 
@@ -650,12 +1264,16 @@ const DENOMS = [
 ];
 function breakdown(amount) {
   let rem = Math.floor(amount); const out = [];
-  for (const d of DENOMS) { const n = Math.floor(rem / d.v); rem -= n * d.v; if (n) out.push({ v: d.v, c: d.c, n }); }
+  for (const d of DENOMS) { const n = Math.floor(rem / d.v); rem -= n * d.v; if (n) out.push({ v: d.v, c: d.c, t: d.t, ts: d.ts, edge: d.edge, ring: d.ring, n }); }
   return out;
 }
 function chipDisc(d, size) {
   const e = document.createElement('div');
   e.className = 'chipd'; e.style.setProperty('--c', d.c); e.style.setProperty('--size', size + 'px');
+  if (d.t) e.style.setProperty('--t', d.t);
+  if (d.ts) e.style.setProperty('--ts', d.ts);
+  if (d.edge) e.style.setProperty('--edge', d.edge);
+  if (d.ring) e.style.setProperty('--ring', d.ring);
   e.textContent = d.v; return e;
 }
 function chipStack(amount, size, cap) {
@@ -758,7 +1376,7 @@ function updateUI() {
   $('rulesSummary').textContent = rules.decks + (rules.decks === 1 ? ' deck' : ' decks') + ' · dealer ' + (rules.h17 ? 'hits' : 'stands on') +
     ' soft 17 · BJ ' + ({ '1.5': '3:2', '1.2': '6:5', '1': '1:1' }[String(rules.bj)]) + ' · DAS ' + (rules.das ? 'yes' : 'no') +
     ' · surrender ' + (rules.surr ? 'yes' : 'no') + ' · insurance ' + (rules.insurance ? 'yes' : 'no') + ' · min $' + rules.minBet;
-  $('felt').innerHTML = '<div class="big">Blackjack pays ' + ({ '1.5': '3 to 2', '1.2': '6 to 5', '1': '1 to 1' }[String(rules.bj)]) + '</div>' +
+  $('felt').innerHTML = '<div class="big">' + THEMES[rules.theme].name + ' · Blackjack pays ' + ({ '1.5': '3 to 2', '1.2': '6 to 5', '1': '1 to 1' }[String(rules.bj)]) + '</div>' +
     '<div>Dealer ' + (rules.h17 ? 'hits' : 'stands on') + ' soft 17' + (rules.insurance ? ' · Insurance pays 2 to 1' : '') + '</div>';
 }
 
@@ -978,11 +1596,14 @@ function hint() {
 /* ====================== Wiring ====================== */
 function addChip(v) { if (phase === 'bet' && betTotal() + v <= chips) { pendingChips.push(v); sfx('chip'); updateUI(); } }
 
-DENOMS.slice().reverse().forEach(d => {
-  const b = document.createElement('button'); b.className = 'chipbtn'; b.dataset.v = d.v;
-  b.appendChild(chipDisc(d, 54)); b.addEventListener('click', () => addChip(d.v));
-  $('chipButtons').appendChild(b);
-});
+function buildChipButtons() {
+  const box = $('chipButtons'); box.innerHTML = '';
+  DENOMS.slice().reverse().forEach(d => {
+    const b = document.createElement('button'); b.className = 'chipbtn'; b.dataset.v = d.v;
+    b.appendChild(chipDisc(d, 54)); b.addEventListener('click', () => addChip(d.v));
+    box.appendChild(b);
+  });
+}
 $('betSpot').addEventListener('click', () => { if (phase === 'bet' && pendingChips.length) { pendingChips.pop(); sfx('chip'); updateUI(); } });
 $('clearBet').addEventListener('click', () => { pendingChips = []; updateUI(); });
 $('rebet').addEventListener('click', () => {
@@ -1001,8 +1622,21 @@ $('hintBtn').addEventListener('click', hint);
 $('hintBtn2').addEventListener('click', hint);
 $('insTake').addEventListener('click', () => { if (insuranceResolve) insuranceResolve(true); });
 $('insDecline').addEventListener('click', () => { if (insuranceResolve) insuranceResolve(false); });
-$('soundBtn').addEventListener('click', () => { rules.sound = !rules.sound; $('set_sound').value = rules.sound ? '1' : '0'; updateSoundBtn(); saveState(); sfx('click'); });
+$('soundBtn').addEventListener('click', () => {
+  rules.sound = !rules.sound; $('set_sound').value = rules.sound ? '1' : '0'; updateSoundBtn(); saveState(); sfx('click');
+  if (rules.sound) { if (rules.ambient) startAmbient(); } else stopAmbient();
+  updateAmbBtn();
+});
+$('ambBtn').addEventListener('click', () => {
+  rules.ambient = !rules.ambient;
+  if (rules.ambient && !rules.sound) { rules.sound = true; $('set_sound').value = '1'; updateSoundBtn(); }
+  if (rules.ambient) startAmbient(); else stopAmbient();
+  saveState();
+});
+$('themeSel').addEventListener('change', () => applyTheme($('themeSel').value));
 document.addEventListener('pointerdown', () => ac(), { once: true });
+// if ambient sound was left on last time, start it with the first tap (browsers require a tap before any sound)
+['pointerdown', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, () => { if (rules.ambient && rules.sound && !ambOn) startAmbient(); }, { passive: true }));
 
 // settings
 function loadSettingsUI() {
@@ -1010,7 +1644,7 @@ function loadSettingsUI() {
   $('set_bj').value = String(rules.bj); $('set_dbl').value = rules.dbl; $('set_das').value = rules.das ? '1' : '0';
   $('set_maxh').value = rules.maxHands; $('set_surr').value = rules.surr ? '1' : '0'; $('set_min').value = rules.minBet;
   $('set_ins').value = rules.insurance ? '1' : '0'; $('set_hintmode').value = rules.hintMode; $('set_fb').value = rules.feedback ? '1' : '0';
-  $('set_sound').value = rules.sound ? '1' : '0';
+  $('set_sound').value = rules.sound ? '1' : '0'; $('set_ambvol').value = rules.ambVol;
   $('set_speed').value = String(rules.speed); $('set_count').value = rules.showCount ? '1' : '0'; $('set_start').value = rules.start;
 }
 function readSettings() {
@@ -1019,7 +1653,10 @@ function readSettings() {
   rules.bj = +$('set_bj').value; rules.dbl = $('set_dbl').value; rules.das = $('set_das').value === '1';
   rules.maxHands = +$('set_maxh').value; rules.surr = $('set_surr').value === '1'; rules.minBet = +$('set_min').value;
   rules.insurance = $('set_ins').value === '1'; rules.hintMode = $('set_hintmode').value; rules.feedback = $('set_fb').value === '1';
-  rules.sound = $('set_sound').value === '1';
+  const wasSound = rules.sound;
+  rules.sound = $('set_sound').value === '1'; rules.ambVol = $('set_ambvol').value;
+  if (rules.sound !== wasSound) { if (rules.sound) { if (rules.ambient) startAmbient(); } else stopAmbient(); }
+  else if (ambOn && ambGainNode) ambGainNode.gain.setTargetAtTime(AMB_VOL[rules.ambVol] || 0.7, audioCtx.currentTime, 0.2);
   rules.speed = +$('set_speed').value; rules.showCount = $('set_count').value === '1'; rules.start = +$('set_start').value;
   if (rules.decks !== oldDecks) needShuffle = true;
   document.documentElement.style.setProperty('--flip', (0.4 * rules.speed) + 's');
@@ -1101,10 +1738,12 @@ $('tcInput').addEventListener('keydown', e => { if (e.key === 'Enter') { if ($('
 
 /* ====================== Start ====================== */
 dealer.cardsEl = $('dealerCards');
-loadSettingsUI(); updateSoundBtn();
+for (const id in THEMES) { const o = document.createElement('option'); o.value = id; o.textContent = THEMES[id].name; $('themeSel').appendChild(o); }
+loadSettingsUI(); updateSoundBtn(); updateAmbBtn();
 document.documentElement.style.setProperty('--flip', (0.4 * rules.speed) + 's');
 newShoe();
-updateUI(); updateStatsUI();
+applyTheme(rules.theme);      // also builds the chip buttons and redraws
+updateStatsUI();
 
 if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
