@@ -1744,12 +1744,40 @@ function stopTalk() {
   try { if ('speechSynthesis' in window && speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) {}
   if (curClip) { try { curClip.pause(); } catch (e) {} curClip = null; }
 }
-function playClip(file, onFail) {
+// One audio player is reused for every clip. A phone only lets a page start sound from a tap, but once a player has been started by a tap
+// it may be given new clips later (the dealer finishes, then the result line plays). primeTalkAudio() does that first tap-start quietly.
+let talkAudio = null, silentWavUrl = null;
+function getTalkAudio() { if (!talkAudio && typeof Audio !== 'undefined') talkAudio = new Audio(); return talkAudio; }
+function silentWav() {
+  if (!silentWavUrl) {
+    const n = 800, buf = new ArrayBuffer(44 + n), v = new DataView(buf), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+    for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    silentWavUrl = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+  return silentWavUrl;
+}
+function primeTalkAudio() {
+  const a = getTalkAudio(); if (!a || a._primed) return; a._primed = true;
   try {
-    const a = new Audio('voices/' + file); a.volume = 1; curClip = a;
-    a.onplay = () => duckAmbient(true); a.onended = () => { duckAmbient(false); if (curClip === a) curClip = null; }; a.onerror = () => { duckAmbient(false); onFail(); };
-    const p = a.play(); if (p && p.catch) p.catch(() => { duckAmbient(false); onFail(); });
-  } catch (e) { onFail(); }
+    a.muted = true; a.src = silentWav();
+    const done = () => { try { a.pause(); } catch (e) {} a.muted = false; }, p = a.play();
+    if (p && p.then) p.then(done).catch(() => { a._primed = false; a.muted = false; }); else done();
+  } catch (e) { a._primed = false; }
+}
+let clipToken = 0;
+function playClip(file, onFail, volume) {
+  const a = getTalkAudio(); if (!a) { onFail(); return; }
+  // Only a clip that is still the current line may fall back to the computer voice. A clip that was merely replaced by a newer line
+  // ("interrupted") must not speak, or the old line would talk over the new one.
+  const token = ++clipToken, fail = () => { duckAmbient(false); if (token === clipToken) onFail(); };
+  try {
+    a.pause(); a.muted = false; a.volume = Math.max(0, Math.min(1, volume === undefined ? 1 : volume)); curClip = a;
+    a.onplay = () => duckAmbient(true); a.onended = () => { duckAmbient(false); if (curClip === a) curClip = null; }; a.onerror = fail;
+    a.src = 'voices/' + file;
+    const p = a.play(); if (p && p.catch) p.catch(err => { if (err && err.name === 'AbortError') return; fail(); });
+  } catch (e) { fail(); }
 }
 function showCaption(text) {
   const el = $('talk'); el.textContent = '“' + text + '”'; el.classList.add('on');
@@ -1776,8 +1804,9 @@ function sayLine(set, key, cat, idx) {
   showCaption(cap);
   if (rules.talk !== 'voice') return;
   stopTalk();
-  const clip = clipManifest[key + '/' + cat + idx], tts = () => speak(say, set, key);
-  if (clip && typeof Audio !== 'undefined') playClip(clip, tts); else tts();
+  // a manifest entry is either "file.mp3" or { "file": "file.mp3", "volume": 0.6 } (volume 0 to 1 evens out loud clips)
+  const entry = clipManifest[key + '/' + cat + idx], clip = entry && (typeof entry === 'string' ? { file: entry } : entry), tts = () => speak(say, set, key);
+  if (clip && clip.file && typeof Audio !== 'undefined') playClip(clip.file, tts, clip.volume); else tts();
 }
 // cat: 'win' | 'lose' | 'push' (how a hand ended) or 'dumb' | 'good' (comment on a decision).  Returns true if a line was shown.
 // Rules: a questionable move always gets a reaction; praise ("good") is rare and at most once per hand; results (win/lose/push) are only
@@ -1822,7 +1851,8 @@ function buildVoiceRows() {
     box.appendChild(row);
   });
 }
-function primeTTS() {   // phones only allow speech after a first tap; this unlocks it quietly
+function primeTTS() {   // phones only allow speech and clips after a first tap; this unlocks them quietly
+  primeTalkAudio();
   if (ttsPrimed || !('speechSynthesis' in window)) return; ttsPrimed = true;
   try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
 }
