@@ -123,6 +123,9 @@
   #message { text-align: center; font-size: 1.3rem; font-weight: bold; min-height: 2rem; margin: 6px 0; text-shadow: 0 1px 3px #000; }
   #hint { text-align: center; min-height: 1.6rem; color: var(--accent); font-size: 1.05rem; margin-bottom: 4px; }
   #hint.good { color: #9be7a7; } #hint.bad { color: #ffaaa0; }
+  #talk { text-align: center; min-height: 1.9rem; margin: 2px auto 4px; max-width: 90%; font-style: italic; font-size: 1.1rem; color: var(--accent);
+    opacity: 0; transition: opacity .3s; text-shadow: 0 1px 3px #000; }
+  #talk.on { opacity: 1; }
 
   #playerHands { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; min-height: 190px; }
   .handBox { text-align: center; padding: 6px 10px 8px; border-radius: 12px; border: 2px solid transparent; position: relative; }
@@ -231,6 +234,7 @@
     #dealerArea { min-height: 110px; padding-top: 0; }
     #message { font-size: 1.05rem; min-height: 1.5rem; margin: 2px 0; }
     #hint { font-size: .9rem; min-height: 1.3rem; padding: 0 4px; }
+    #talk { font-size: .95rem; min-height: 1.4rem; }
     #playerHands { gap: 6px; min-height: 140px; }
     .handBox { padding: 4px 4px 6px; }
     .handBox .label { font-size: .8rem; min-height: 1.1rem; }
@@ -285,6 +289,7 @@
 
     <div id="message">Place your bet to begin.</div>
     <div id="hint"></div>
+    <div id="talk"></div>
 
     <div class="area"><div id="playerHands"></div></div>
 
@@ -404,6 +409,8 @@
         <select id="set_fb" class="live"><option value="1">On</option><option value="0">Off</option></select></label>
       <label>Sound
         <select id="set_sound" class="live"><option value="1">On</option><option value="0">Off</option></select></label>
+      <label>Table talk (local reactions)
+        <select id="set_talk" class="live"><option value="voice">Voice + captions</option><option value="text">Captions only</option><option value="off">Off</option></select></label>
       <label>Ambient volume
         <select id="set_ambvol" class="live"><option value="low">Low</option><option value="med">Medium</option><option value="high">High</option></select></label>
       <div><button class="secondary" id="resetBank">Reset bankroll</button></div>
@@ -538,7 +545,7 @@ function insuranceAdvice(tc, useCount) {
 /* ====================== Settings ====================== */
 const DEFAULT_RULES = { decks: 6, pen: 75, h17: false, bj: 1.5, dbl: 'any', das: true, maxHands: 4, surr: false, insurance: true,
                         minBet: 5, speed: 1, showCount: true, start: 1000, hintMode: 'index', feedback: true, sound: true,
-                        theme: 'vegas', ambient: false, ambVol: 'med' };
+                        theme: 'vegas', ambient: false, ambVol: 'med', talk: 'voice' };
 let rules = Object.assign({}, DEFAULT_RULES);
 try { Object.assign(rules, JSON.parse(localStorage.getItem('bj_rules') || '{}')); } catch (e) {}
 
@@ -816,15 +823,21 @@ const EMB = {
     "<path d='M36 24 L6 14 M36 30 L4 30 M64 24 L94 14 M64 30 L96 30' stroke='currentColor' stroke-width='3' fill='none'/><path d='M41 56 L60 56 M39 72 L62 72' stroke='#fff' stroke-opacity='.7' stroke-width='5'/>",
   sheriff: "<polygon points='" + starPts(6, 40, 19, 50, 50) + "'/>" + [0, 1, 2, 3, 4, 5].map(i => "<circle cx='" + (50 + 41 * Math.cos(Math.PI / 3 * i - Math.PI / 2)).toFixed(1) + "' cy='" + (50 + 41 * Math.sin(Math.PI / 3 * i - Math.PI / 2)).toFixed(1) + "' r='6.5'/>").join('') +
     "<circle cx='50' cy='50' r='13' fill='#fff' fill-opacity='.85'/><circle cx='50' cy='50' r='5'/>",
-  cowboyhat: "<path d='M28 56 C28 30 38 20 50 25 C62 20 72 30 72 56Z'/><path d='M4 58 C18 72 82 72 96 58 C94 48 80 56 72 54 L28 54 C20 56 6 48 4 58Z'/><rect x='29' y='44' width='42' height='7' fill='#fff' fill-opacity='.5'/>"
+  dice: "<rect x='4' y='16' width='52' height='52' rx='10' " + rot(-14, 30, 42) + "/><rect x='46' y='36' width='48' height='48' rx='9' " + rot(12, 70, 60) + "/>" +
+    [[16, 30], [30, 42], [44, 54]].map(p => "<circle cx='" + p[0] + "' cy='" + p[1] + "' r='5.2' fill='#fff' " + rot(-14, 30, 42) + "/>").join('') +
+    [[58, 48], [82, 48], [70, 60], [58, 72], [82, 72]].map(p => "<circle cx='" + p[0] + "' cy='" + p[1] + "' r='4.6' fill='#fff' " + rot(12, 70, 60) + "/>").join(''),
+  skull: "<path d='M33 33 C20 36 8 30 3 12 C10 20 22 22 34 22Z'/><path d='M33 33 C20 36 8 30 3 12 C10 20 22 22 34 22Z' transform='translate(100 0) scale(-1 1)'/>" +
+    "<path fill-rule='evenodd' d='M50 16 C32 16 28 34 31 46 C33 54 38 57 40 63 L40 81 C40 87 44 92 50 92 C56 92 60 87 60 81 L60 63 C62 57 67 54 69 46 C72 34 68 16 50 16Z M35 42 C35 35 46 35 46 42 C46 49 35 49 35 42Z M54 42 C54 35 65 35 65 42 C65 49 54 49 54 42Z M44 70 C44 65 48 65 49 71 C49 75 44 75 44 70Z M51 71 C52 65 56 65 56 70 C56 75 51 75 51 71Z'/>" +
+    "<path d='M47 18 L53 18 L51 34 L49 34Z' fill='#fff' fill-opacity='.45'/><rect x='42' y='82' width='16' height='3' fill='#fff' fill-opacity='.55'/>",
+  cowboyhat:"<path d='M28 56 C28 30 38 20 50 25 C62 20 72 30 72 56Z'/><path d='M4 58 C18 72 82 72 96 58 C94 48 80 56 72 54 L28 54 C20 56 6 48 4 58Z'/><rect x='29' y='44' width='42' height='7' fill='#fff' fill-opacity='.5'/>"
 };
 // which emblem goes on aces / card backs and which on face cards, plus the colour used on card backs
 const THEME_EMB = {
-  vegas: { ace: 'burst', face: 'seven', col: '#ffd54a' }, montecarlo: { ace: 'roulette', face: 'crown', col: '#d4af37' },
+  vegas: { ace: 'burst', face: 'dice', col: '#ffd54a' }, montecarlo: { ace: 'roulette', face: 'crown', col: '#d4af37' },
   macau: { ace: 'lotus', face: 'lantern', col: '#f2c14e' }, atlantic: { ace: 'anchor', face: 'sailboat', col: '#e8f6fb' },
   singapore: { ace: 'crescent', face: 'bayhotel', col: '#d6fff8' }, london: { ace: 'tudor', face: 'bigben', col: '#f1ead6' },
   neworleans: { ace: 'fleur', face: 'mask', col: '#f2d98a' }, biloxi: { ace: 'magnolia', face: 'lighthouse', col: '#fff7ed' },
-  westwest: { ace: 'sheriff', face: 'cowboyhat', col: '#f0dba8' }
+  westwest: { ace: 'skull', face: 'cowboyhat', col: '#f0dba8' }
 };
 function refreshEmblems() {
   document.querySelectorAll('use').forEach(u => { const h = u.getAttribute('href'); u.setAttribute('href', ''); u.setAttribute('href', h); });
@@ -842,6 +855,7 @@ function applyTheme(id) {
   root.style.setProperty('--felt-pattern', look.pattern || BASE_PATTERN);
   root.style.setProperty('--sky', look.sky ? skyUrl(look.sky) : 'none');
   $('cityMark').textContent = th.name;
+  try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {} $('talk').classList.remove('on');
   const em = THEME_EMB[id] || THEME_EMB.vegas;
   $('emb-ace').innerHTML = EMB[em.ace]; $('emb-face').innerHTML = EMB[em.face];
   root.style.setProperty('--emb-col', em.col);
@@ -860,12 +874,12 @@ function applyTheme(id) {
 let ambOn = false, ambGainNode = null, ambNodes = [], ambTimers = [];
 const AMB_VOL = { low: 0.35, med: 0.7, high: 1.1 };
 // per-city loudness balance, set from offline measurements so every city's ambience sits at about the same level
-const AMB_TRIM = { vegas: 2.5, montecarlo: 0.86, macau: 1.21, atlantic: 2.5, singapore: 0.88, london: 0.95, neworleans: 0.54, biloxi: 1.84, westwest: 0.64 };
+const AMB_TRIM = { vegas: 3.2, montecarlo: 0.86, macau: 1.21, atlantic: 3.0, singapore: 0.88, london: 1.77, neworleans: 0.54, biloxi: 0.85, westwest: 0.41 };
 // same idea for the win / blackjack / loss jingles (aims for a similar peak level)
 const STING_TRIM = {
   vegas: { win: 2.3, bj: 2.0, lose: 3 }, montecarlo: { win: 1.07, bj: 0.73, lose: 1.76 }, macau: { win: 1.07, bj: 0.83, lose: 3 },
   atlantic: { win: 2.0, bj: 1.67, lose: 3 }, singapore: { win: 1.2, bj: 1.07, lose: 2.5 }, london: { win: 1.43, bj: 0.86, lose: 1.0 },
-  neworleans: { win: 1.25, bj: 0.64, lose: 3 }, biloxi: { win: 1.5, bj: 1.5, lose: 2.5 }, westwest: { win: 0.59, bj: 0.43, lose: 1.1 } };
+  neworleans: { win: 1.25, bj: 0.64, lose: 3 }, biloxi: { win: 1.5, bj: 1.15, lose: 2.35 }, westwest: { win: 0.59, bj: 0.43, lose: 1.1 } };
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
@@ -1001,15 +1015,64 @@ function ambBeat(bpm, fn) {
   loop();
 }
 
+// "Chatter": a few formant-filtered noise voices whose loudness jumps around many times a second, like people talking.
+// (Unlike ambBed, it has no slow rise-and-fall, so it never sounds like surf.)
+let ambVoiceTimers = [];
+function ambCrowd(vol, lo, hi) {
+  const c = audioCtx, n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  [lo, (lo + hi) / 2, hi].forEach((freq, vi) => {
+    const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = vi * 0.4;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 4;
+    const g = c.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(ambGainNode); s.start(); ambNodes.push(s);
+    const step = () => {
+      if (!ambOn || !ambGainNode) return;
+      g.gain.setTargetAtTime(Math.random() < 0.3 ? 0 : vol * (0.3 + Math.random() * 0.7), anow(), 0.025);
+      f.frequency.setTargetAtTime(freq * (0.85 + Math.random() * 0.3), anow(), 0.03);
+      ambVoiceTimers[vi] = setTimeout(step, 90 + Math.random() * 160);
+    };
+    step();
+  });
+}
+// a crowd cheer: a swell of voices plus a couple of "whoop" glides
+function ambCheer(vol) {
+  const c = audioCtx, o = ambOut(); if (!o) return;
+  const t0 = anow(), n = Math.floor(c.sampleRate * 2.6), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  [700, 1300, 2100].forEach((freq, k) => {
+    const s = c.createBufferSource(); s.buffer = buf; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 2.5;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol / (k + 1), t0 + 0.35); g.gain.setValueAtTime(vol / (k + 1), t0 + 0.9); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.4);
+    s.connect(f); f.connect(g); g.connect(o); s.start(t0);
+  });
+  A.tone(420, 0.1, 0.5, 'sawtooth', vol * 0.12, 760); A.tone(520, 0.3, 0.45, 'sawtooth', vol * 0.1, 900);
+}
+function iSteel(out, f, start, vol, dur) {              // steel drum: bright, round, short ring
+  const c = audioCtx, t0 = anow() + start, d = dur || 0.9;
+  [[1, 1, 1], [2, 0.55, 0.7], [3, 0.2, 0.45], [4.02, 0.12, 0.3]].forEach(([m, a, k]) => {
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol * a, t0 + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + d * k); g.connect(out); iOsc('sine', f * m, t0, d * k, g);
+  });
+}
+A.steel = wrapOut(ambOut, iSteel); T.steel = wrapOut(getStingBus, iSteel);
+
 const AMB_SCENES = {
-  vegas() {            // casino floor: crowd, slot-machine jingles, coin showers, a cheer from the craps table, a jackpot siren
-    ambBed('bandpass', 700, 0.6, 0.05, 0.13, 0.02); ambBed('highpass', 3500, 0.5, 0.004);
-    const P = [72, 74, 76, 79, 81, 84];
-    ambEvery(2, 5, () => { const n = 4 + Math.floor(Math.random() * 3), b = Math.floor(Math.random() * 2);
-      for (let i = 0; i < n; i++) { const m = P[Math.min(5, b + i)]; A.tone(mtof(m), i * 0.075, 0.09, 'square', 0.022); A.tone(mtof(m), i * 0.075 + 0.32, 0.09, 'square', 0.01); } });
-    ambEvery(9, 16, () => { const n = 10 + Math.floor(Math.random() * 6); for (let i = 0; i < n; i++) A.bell(3000 + Math.random() * 2500, i * 0.045 + Math.random() * 0.02, 0.014, 0.25); });
-    ambEvery(14, 28, () => A.noise(0, 1.3, 0.07, 1500));
-    ambEvery(40, 70, () => { for (let k = 0; k < 6; k++) A.tone(k % 2 ? 900 : 700, k * 0.17, 0.16, 'sine', 0.03); for (let i = 0; i < 14; i++) A.bell(3200 + Math.random() * 2000, 1 + i * 0.05, 0.014, 0.25); });
+  vegas() {            // a busy casino floor: crowd chatter, slot machines, roulette, craps tables with cheers, coin payouts
+    ambCrowd(0.09, 500, 1800);
+    const P = [72, 74, 76, 79, 81, 84, 88];
+    // slot machines: reels clicking, then either a plain stop or a winning jingle with coins
+    ambEvery(1.2, 3.2, () => { const spin = 8 + Math.floor(Math.random() * 8); for (let i = 0; i < spin; i++) A.click(i * 0.06, 0.03, 2200 + (i % 3) * 300);
+      const t = spin * 0.06; [0, 0.22, 0.44].forEach(d => A.tone(160, t + d, 0.07, 'square', 0.03));
+      if (Math.random() < 0.45) { const n = 5 + Math.floor(Math.random() * 3), b = Math.floor(Math.random() * 2);
+        for (let i = 0; i < n; i++) { const m = P[Math.min(6, b + i)]; A.tone(mtof(m), t + 0.7 + i * 0.08, 0.1, 'square', 0.022); A.tone(mtof(m), t + 1.05 + i * 0.08, 0.1, 'square', 0.01); }
+        if (Math.random() < 0.5) for (let i = 0; i < 14; i++) A.bell(3000 + Math.random() * 2500, t + 1.4 + i * 0.06 + Math.random() * 0.02, 0.014, 0.25); } });
+    ambEvery(6, 12, () => { [1568, 1568, 1976].forEach((f, i) => A.bell(f, i * 0.16, 0.025, 0.7)); });          // machine "ding-ding-ding"
+    // roulette: the wheel hums, the ball rattles round and settles
+    ambEvery(15, 26, () => { A.noise(0, 2.6, 0.025, 450); let gap = 0.05, t = 0; for (let k = 0; k < 22; k++) { A.click(t, 0.05, 2800 + (k % 4) * 150); t += gap; gap *= 1.13; } A.click(t + 0.12, 0.07, 1800); A.bell(2093, t + 0.3, 0.02, 0.6); });
+    // craps: dice shaken, thrown, clatter on the felt, then the table roars
+    ambEvery(20, 34, () => { for (let k = 0; k < 12; k++) A.click(k * 0.045, 0.04, 2400 + Math.random() * 600);
+      const t = 0.8; for (let k = 0; k < 5; k++) A.click(t + k * (0.07 + Math.random() * 0.08), 0.06, 1500 + Math.random() * 500);
+      ambCheer(0.09); });
+    ambEvery(40, 70, () => { for (let k = 0; k < 6; k++) A.tone(k % 2 ? 900 : 700, k * 0.17, 0.16, 'sine', 0.03); for (let i = 0; i < 18; i++) A.bell(3200 + Math.random() * 2000, 1 + i * 0.05, 0.014, 0.25); });   // jackpot siren + coins
   },
   montecarlo() {       // grand piano arpeggios with strings, and the click of a roulette ball
     ambBed('lowpass', 380, 0.5, 0.02);
@@ -1021,7 +1084,7 @@ const AMB_SCENES = {
     ambEvery(20, 36, () => { let gap = 0.06, t = 0; for (let k = 0; k < 16; k++) { A.click(t, 0.05, 3000 + k * 40); t += gap; gap *= 1.17; } A.click(t + 0.1, 0.06, 2400); });
   },
   macau() {            // zither runs, fiddle melodies, gong, mahjong tiles and firecrackers
-    ambBed('bandpass', 600, 0.6, 0.035, 0.1, 0.012);
+    ambCrowd(0.04, 450, 1400);
     const P = [62, 64, 66, 69, 71, 74, 76, 78, 81];
     ambEvery(2.2, 5, () => { const up = Math.random() < 0.6, n = 5 + Math.floor(Math.random() * 4), s = Math.floor(Math.random() * 3);
       for (let k = 0; k < n; k++) { const idx = Math.max(0, Math.min(8, up ? s + k : s + n - k)); A.pluck(mtof(P[idx]), k * 0.075, 0.07, 1.6); }
@@ -1033,7 +1096,7 @@ const AMB_SCENES = {
     ambEvery(50, 90, () => { let t = 0; for (let k = 0; k < 14; k++) { A.noise(t, 0.03, 0.12 * (1 - k / 16), 1800 + Math.random() * 1500); t += 0.04 + Math.random() * 0.05; } });
   },
   atlantic() {         // surf, boardwalk crowd, gulls, a far-off carnival organ, a bell buoy
-    ambBed('lowpass', 450, 0.5, 0.05, 0.11, 0.04); ambBed('bandpass', 1400, 0.6, 0.012, 0.11, 0.01); ambBed('bandpass', 650, 0.6, 0.02, 0.07, 0.008);
+    ambBed('lowpass', 450, 0.5, 0.05, 0.11, 0.04); ambBed('bandpass', 1400, 0.6, 0.012, 0.11, 0.01); ambCrowd(0.02, 500, 1400);
     const gull = t => { const f = 1500 + Math.random() * 500; A.tone(f, t, 0.28, 'sine', 0.03, f * 0.72); A.tone(f * 2.01, t, 0.28, 'sine', 0.008, f * 1.4); A.tone(f * 1.1, t + 0.34, 0.4, 'sine', 0.026, f * 0.7); };
     ambEvery(8, 18, () => { gull(0); if (Math.random() < 0.5) gull(0.9); });
     ambEvery(30, 55, () => { [72, 76, 79, 76, 72, 76, 79, 84, 79, 76, 72, 67].forEach((m, i) => { A.tone(mtof(m), i * 0.34, 0.3, 'square', 0.013); A.tone(mtof(m - 12), i * 0.34, 0.3, 'triangle', 0.015); }); });
@@ -1051,14 +1114,14 @@ const AMB_SCENES = {
       if (s % 4 === 2 && Math.random() < 0.35) A.ep(mtof(pick(ch.slice(1)) + 12), 0, 0.03, 1.6); });
   },
   london() {           // rain on the window, pub murmur, ticking clock, Westminster chimes, distant thunder
-    ambBed('highpass', 1800, 0.5, 0.022, 0.05, 0.008); ambBed('bandpass', 5000, 0.8, 0.008); ambBed('bandpass', 500, 0.6, 0.03, 0.08, 0.012);
+    ambBed('highpass', 1800, 0.5, 0.022, 0.05, 0.008); ambBed('bandpass', 5000, 0.8, 0.008); ambCrowd(0.04, 400, 1200);
     ambBeat(60, i => A.noise(0, 0.03, 0.18, i % 2 ? 2800 : 2200));
     ambEvery(55, 75, () => { [[68, 0], [66, 0.95], [64, 1.9], [59, 2.85]].forEach(([m, t]) => A.bell(mtof(m), t, 0.07, 3.2));
       if (Math.random() < 0.4) { const n = 1 + Math.floor(Math.random() * 3); for (let k = 0; k < n; k++) A.bell(165, 5 + k * 3, 0.12, 6); } });
     ambEvery(40, 80, () => A.noise(0, 4, 0.10, 110));
   },
   neworleans() {       // a small jazz combo: walking bass, brushes, piano comping, muted trumpet licks over a 12-bar blues
-    ambBed('bandpass', 550, 0.6, 0.02, 0.1, 0.008);
+    ambCrowd(0.03, 450, 1500);
     const bpm = 112, beat = 60 / bpm, form = ['I', 'I', 'I', 'I', 'IV', 'IV', 'I', 'I', 'V', 'IV', 'I', 'V'];
     const walk = { I: [46, 50, 53, 55], IV: [51, 55, 58, 57], V: [53, 57, 60, 59] }, comp = { I: [56, 62], IV: [61, 67], V: [63, 69] };
     const licks = [[[0, 0, .5], [3, .66, .33], [5, 1, 1], [6, 2, .5], [7, 2.66, .33], [5, 3, 1]], [[7, 0, .66], [5, .66, .33], [3, 1, 1], [0, 2, 1], [3, 3, .5], [0, 3.5, .5]],
@@ -1070,27 +1133,32 @@ const AMB_SCENES = {
       if (st % 2 === 1 && Math.random() < 0.5) comp[ch].forEach(m => A.piano(mtof(m), beat * 0.66, 0.045, 0.6));
       if (st === 0 && bar % 2 === 0 && Math.random() < 0.65) pick(licks).forEach(([semi, sb, db]) => A.brass(mtof(70 + semi), sb * beat, 0.05, db * beat, true)); });
   },
-  biloxi() {           // gulf surf, crickets, slow blues guitar with string bends, riverboat whistle, foghorn
-    ambBed('lowpass', 600, 0.5, 0.04, 0.1, 0.03);
-    ambEvery(0.35, 1.1, () => { for (let k = 0; k < 3; k++) A.tone(4200 + Math.random() * 350, k * 0.065, 0.04, 'sine', 0.011); });
-    const P = [57, 60, 62, 63, 64, 67, 69];
-    ambEvery(2, 5, () => { const n = 2 + Math.floor(Math.random() * 3); let t = 0; for (let k = 0; k < n; k++) { const m = pick(P); A.pluck(mtof(m), t, 0.075, 1.4, Math.random() < 0.5 ? mtof(m - 2) : null); t += 0.35 + Math.random() * 0.5; } });
-    ambEvery(55, 95, () => A.whistle(196, 0, 0.05, 2.2));
-    ambEvery(30, 60, () => { A.tone(110, 0, 2.4, 'sine', 0.05, 98); A.tone(220, 0, 2.4, 'sine', 0.015, 196); });
+  biloxi() {           // relaxing beach music: gentle surf, island-style ukulele strums, mellow steel drum, soft bass and shaker
+    ambBed('lowpass', 600, 0.5, 0.035, 0.1, 0.025);
+    const chords = [[60, 64, 67, 72], [57, 60, 64, 69], [57, 60, 65, 69], [59, 62, 67, 71]], roots = [48, 45, 41, 43], fifths = [43, 40, 36, 38];   // C - Am - F - G
+    const scale = [72, 74, 76, 79, 81, 84, 88]; let mi = 2, ci = -1;
+    ambBeat(168, i => { const s = i % 8; if (s === 0) ci = (ci + 1) % 4; const ch = chords[ci];
+      A.hat(0, s % 2 ? 0.014 : 0.008);
+      if (s === 0) A.bass(mtof(roots[ci]), 0, 0.12, 1.4);
+      if (s === 4) A.bass(mtof(fifths[ci]), 0, 0.09, 0.9);
+      if (s % 2 === 1) ch.forEach((m, k) => A.pluck(mtof(m), k * 0.012, 0.03, 0.55));              // offbeat island strum
+      if ((s === 0 || s === 3 || s === 6) && Math.random() < 0.7) { mi = Math.max(0, Math.min(6, mi + pick([-2, -1, -1, 0, 1, 1, 2]))); A.steel(mtof(scale[mi]), 0.02, 0.05, 1.1); } });
+    ambEvery(25, 50, () => { const f = 1700 + Math.random() * 300; A.tone(f, 0, 0.3, 'sine', 0.02, f * 0.72); A.tone(f * 1.1, 0.36, 0.4, 'sine', 0.018, f * 0.7); });   // a far-off gull
   },
-  westwest() {         // desert wind, ragtime piano in the saloon (with breaks), spurs, a coyote
-    ambBed('bandpass', 300, 0.8, 0.045, 0.06, 0.03); ambBed('bandpass', 900, 3, 0.007, 0.05, 0.005);
+  westwest() {         // a saloon piano front and centre (ragtime, with two tunes and the odd break), light wind, spurs, a coyote
+    ambBed('bandpass', 300, 0.8, 0.02, 0.06, 0.012);
     const bass = [[36, 43], [41, 48], [43, 50], [36, 43]], chords = [[60, 64, 67], [60, 65, 69], [59, 62, 65, 67], [60, 64, 67]];
-    const mel = { 0: 76, 3: 79, 6: 76, 8: 72, 11: 76, 14: 79, 16: 77, 19: 81, 22: 77, 24: 72, 27: 77, 30: 81, 32: 79, 35: 83, 38: 79, 40: 74, 43: 77, 46: 79, 48: 76, 51: 72, 54: 79, 56: 76, 60: 72, 62: 67 };
-    let resting = false, restLoops = 0;
+    const tuneA = { 0: 76, 3: 79, 6: 76, 8: 72, 11: 76, 14: 79, 16: 77, 19: 81, 22: 77, 24: 72, 27: 77, 30: 81, 32: 79, 35: 83, 38: 79, 40: 74, 43: 77, 46: 79, 48: 76, 51: 72, 54: 79, 56: 76, 60: 72, 62: 67 };
+    const tuneB = { 0: 72, 2: 76, 4: 79, 7: 84, 10: 79, 12: 76, 14: 72, 16: 77, 18: 81, 20: 84, 23: 81, 26: 77, 28: 72, 30: 69, 32: 79, 34: 83, 36: 86, 39: 83, 42: 79, 44: 74, 46: 71, 48: 72, 50: 76, 52: 79, 54: 84, 56: 79, 58: 76, 60: 72 };
+    let resting = false, restLoops = 0, loop = -1;
     ambBeat(480, i => { const s = i % 64;
-      if (s === 0) { if (restLoops > 0) { restLoops--; resting = true; } else { resting = false; if (Math.random() < 0.3) restLoops = 1; } }
+      if (s === 0) { loop++; if (restLoops > 0) { restLoops--; resting = true; } else { resting = false; if (Math.random() < 0.15) restLoops = 1; } }
       if (resting) return;
-      const bar = Math.floor(s / 16), st = s % 16;
-      if (st === 0) A.piano(mtof(bass[bar][0]), 0, 0.1, 0.5, true);
-      if (st === 8) A.piano(mtof(bass[bar][1]), 0, 0.09, 0.5, true);
-      if (st === 4 || st === 12) chords[bar].forEach(m => A.piano(mtof(m), 0, 0.04, 0.3, true));
-      if (mel[s] !== undefined) A.piano(mtof(mel[s]), 0, 0.075, 0.6, true); });
+      const mel = loop % 2 ? tuneB : tuneA, bar = Math.floor(s / 16), st = s % 16;
+      if (st === 0) A.piano(mtof(bass[bar][0]), 0, 0.16, 0.6, true);
+      if (st === 8) A.piano(mtof(bass[bar][1]), 0, 0.14, 0.6, true);
+      if (st === 4 || st === 12) chords[bar].forEach(m => A.piano(mtof(m), 0, 0.06, 0.35, true));
+      if (mel[s] !== undefined) A.piano(mtof(mel[s]), 0, 0.12, 0.7, true); });
     ambEvery(14, 25, () => { for (let k = 0; k < 5; k++) A.tone(3000 + Math.random() * 1500, k * 0.04, 0.25, 'sine', 0.02); });
     ambEvery(45, 85, () => { A.tone(520, 0, 0.9, 'sine', 0.035, 900); A.tone(900, 0.9, 1.3, 'sine', 0.03, 640); A.tone(1040, 0.9, 1.3, 'sine', 0.008, 720); });
   }
@@ -1126,10 +1194,10 @@ const STINGS = {
     win() { [[70, 0, .14], [73, .15, .14], [75, .3, .14], [77, .45, .5]].forEach(([m, t, d]) => T.brass(mtof(m), t, 0.07, d, true)); },
     bj() { [[70, 0, .12], [70, .14, .12], [75, .28, .12], [82, .44, .7]].forEach(([m, t, d]) => T.brass(mtof(m), t, 0.08, d, true)); [58, 62, 65, 68, 72, 77].forEach((m, i) => T.piano(mtof(m), 0.5 + i * 0.05, 0.06, 1.5)); },
     lose() { [[233, 0], [220, 0.4], [208, 0.8]].forEach(([f, t]) => T.tone(f, t, 0.38, 'sawtooth', 0.06, f * 0.95)); T.tone(196, 1.2, 0.9, 'sawtooth', 0.06, 130); } },
-  biloxi: {   // slide guitar bending up, a riverboat whistle; a slow slide down for a loss
-    win() { [57, 61, 64].forEach((m, i) => T.pluck(mtof(m), i * 0.04, 0.08, 1.6, mtof(m - 2))); T.whistle(392, 0.5, 0.04, 0.5); },
-    bj() { [57, 61, 64, 69].forEach((m, i) => T.pluck(mtof(m), i * 0.04, 0.08, 1.8, mtof(m - 2))); T.whistle(294, 0.5, 0.05, 0.9); T.whistle(294, 1.6, 0.05, 1.4); },
-    lose() { T.pluck(mtof(57), 0, 0.08, 1.4, mtof(62)); T.pluck(mtof(52), 0.5, 0.08, 1.8, mtof(57)); } },
+  biloxi: {   // steel-drum arpeggio and an island strum; a riverboat toot on blackjack; two soft falling notes for a loss
+    win() { [72, 76, 79, 84].forEach((m, i) => T.steel(mtof(m), i * 0.1, 0.09, 1.2)); [60, 64, 67, 72].forEach((m, i) => T.pluck(mtof(m), 0.5 + i * 0.014, 0.05, 1.2)); },
+    bj() { [72, 76, 79, 84, 88].forEach((m, i) => T.steel(mtof(m), i * 0.09, 0.09, 1.4)); [60, 64, 67, 72].forEach((m, i) => T.pluck(mtof(m), 0.55 + i * 0.014, 0.05, 1.4)); T.whistle(294, 0.9, 0.04, 0.8); },
+    lose() { T.steel(mtof(79), 0, 0.08, 1.2); T.steel(mtof(72), 0.45, 0.08, 1.6); } },
   westwest: {   // honky-tonk piano runs; a ricochet on blackjack; descending "womp womp" for a loss
     win() { [72, 74, 76, 77, 79, 81, 84].forEach((m, i) => T.piano(mtof(m), i * 0.055, 0.07, 0.5, true)); [60, 64, 67, 72].forEach(m => T.piano(mtof(m), 0.45, 0.06, 1.0, true)); },
     bj() { [72, 74, 76, 77, 79, 81, 84, 88].forEach((m, i) => T.piano(mtof(m), i * 0.05, 0.07, 0.5, true)); [60, 64, 67, 72].forEach(m => T.piano(mtof(m), 0.5, 0.06, 1.0, true)); T.tone(3200, 0.9, 0.35, 'sawtooth', 0.04, 300); T.noise(0.9, 0.05, 0.25, 2500); },
@@ -1149,7 +1217,7 @@ function startAmbient() {
   updateAmbBtn();
 }
 function stopAmbient() {
-  ambOn = false; ambTimers.forEach(clearTimeout); ambTimers = [];
+  ambOn = false; ambTimers.forEach(clearTimeout); ambTimers = []; ambVoiceTimers.forEach(clearTimeout); ambVoiceTimers = [];
   const g = ambGainNode, nodes = ambNodes; ambNodes = []; ambGainNode = null;
   if (g && audioCtx) {
     try { g.gain.cancelScheduledValues(audioCtx.currentTime); g.gain.setTargetAtTime(0, audioCtx.currentTime, 0.15); } catch (e) {}
@@ -1406,7 +1474,7 @@ async function deal() {
   const pb = betTotal();
   if (phase !== 'bet' || pb < rules.minBet || pb > chips) return;
   phase = 'busy'; lastBet = pb; chips -= pb; pendingChips = [];
-  insTaken = 0; insNet = 0;
+  insTaken = 0; insNet = 0; talkRound = { said: 0, dumb: 0 };
   clearTable(); setMsg(''); updateUI();
 
   if (needShuffle || cutReached()) await shuffleShoe();
@@ -1425,6 +1493,7 @@ async function deal() {
     insuranceResolve = null;
     const adv = insuranceAdvice(trueCount(), rules.hintMode === 'index');
     recordDecision(take === adv, (pBJ ? 'Even money' : 'Insurance') + ': you ' + (take ? 'took it' : 'declined') + ', strategy says ' + (adv ? 'take it' : 'decline'));
+    if (take !== adv) talk('dumb');
     if (rules.feedback) {
       $('hint').className = take === adv ? 'good' : 'bad';
       $('hint').textContent = take === adv ? '✓ Matches strategy' : '✗ Strategy says ' + (adv ? 'take insurance' : 'decline insurance');
@@ -1471,6 +1540,7 @@ async function act(kind) {
   const rec = currentRec(h);
   const ok = rec.act === KIND_CODE[kind];
   recordDecision(ok, rec.desc.split(' — ')[0] + ': you chose ' + KIND_NAME[kind].toLowerCase() + ', strategy says ' + rec.text.toLowerCase());
+  if (!ok) talk('dumb');                                    // a questionable move gets a local's raised eyebrow
   const hintEl = $('hint');
   if (rules.feedback) {
     hintEl.className = ok ? 'good' : 'bad';
@@ -1482,14 +1552,14 @@ async function act(kind) {
   if (kind === 'hit') {
     await dealTo(h);
     const t = info(h.cards).total;
-    if (t > 21) sfx('bust');
+    if (t > 21) { sfx('bust'); talk('lose'); }
     if (t >= 21) h.done = true;
   } else if (kind === 'stand') {
     h.done = true;
   } else if (kind === 'double') {
     chips -= h.bet; h.bet *= 2; sfx('chip');
     await dealTo(h);
-    if (info(h.cards).total > 21) sfx('bust');
+    if (info(h.cards).total > 21) { sfx('bust'); talk('lose'); }
     h.done = true;
   } else if (kind === 'surrender') {
     h.surrendered = true; h.done = true;
@@ -1567,6 +1637,8 @@ async function settle() {
   stats.net += net;
   setMsg(net > 0 ? 'You won $' + fmt(net) + '!' : net < 0 ? 'You lost $' + fmt(-net) + '.' : 'Even - no money changes hands.');
   sfx(sawBJ ? 'bj' : net > 0 ? 'win' : net < 0 ? 'lose' : 'push');
+  if (net > 0) setTimeout(() => talk('win', sawBJ ? 1 : 0.85), 900);                    // let the jingle play first
+  else if (net < 0 && talkRound.said === 0) setTimeout(() => talk('lose', 0.7), 900);   // skip if we already commented this hand
   active = -1; phase = 'bet';
   if (chips < rules.minBet) {
     chips = rules.start;
@@ -1592,6 +1664,76 @@ function hint() {
   const r = currentRec(h);
   el.innerHTML = (r.index ? 'Count-based play: ' : 'Basic strategy: ') + '<b>' + r.text + '</b> — ' + r.desc + r.note;
 }
+
+/* ====================== Table talk: local reactions as a caption bubble, plus an optional spoken voice ====================== */
+// A line is either "text" or ["caption", "how to pronounce it"] when the voice needs a respelling to get it right.
+const TALK = {
+  neworleans: { lang: 'en-US', rate: 0.95, pitch: 0.9,
+    win: ['Yeah, you right!', 'Who dat?!', ['Ooh, look at dat lagniappe!', 'Ooh, look at dat lan-yap!'], 'Pass a good time, baby!'],
+    lose: [['Aïe!', 'Eye!'], ['Ooph, cher...', 'Ooph, share...'], "Dat's rough, brah.", ['Gotta let it roll off ya, podnah.', 'Gotta let it roll off ya, pod-nah.'], "Mardi Gras ain't every day."],
+    dumb: [["Mais, what you doin', cher?!", "May, what you doin', share?!"], 'Boy, you lost ya mind?!', ['Bless your heart, podnah...', 'Bless your heart, pod-nah...'], 'You tryin\' to feed the house or what?', 'Bruh!', ['Cher, bless your heart.', 'Share, bless your heart.']] },
+  biloxi: { lang: 'en-US', rate: 0.85, pitch: 0.85,
+    win: ['Lord have mercy, look at that!', "Now you're cookin' with peanut oil!", 'Shoot yeah, bud!', 'Hotty Toddy!', 'Hail State!'],
+    lose: ['Well, shoot...', 'Aw, man, hate that for ya.', "Can't win 'em all, hoss.", 'The Lord giveth and the house taketh away.', 'Might be time for a sweet tea break.'],
+    dumb: ['Well, bless your heart...', "Son, what in the world are you doin'?", "You're fixin' to get us all cleaned out.", "Now why'd you go and do a fool thing like that?"] },
+  london: { lang: 'en-GB', rate: 1.0, pitch: 1.0,
+    win: ['Get in!', 'Have it!', 'Lovely jubbly!', 'Proper result, mate.', 'Drinks are on you then, yeah?'],
+    lose: ['Ah, brutal.', 'Gutted for you, mate.', 'Standard.', 'Classic.', "Right, well, that's that then.", 'Chin up, could be worse. Could be raining.'],
+    dumb: ['Mate, what are you playing at?!', 'You absolute muppet.', 'Are you having a laugh?', "Bold strategy. Let's see how that pans out..."] },
+  // The sets below are my own first drafts (not yet reviewed by the owner)
+  vegas: { lang: 'en-US', rate: 1.05, pitch: 1.1,
+    win: ['Jackpot, baby!', 'Winner, winner, chicken dinner!', 'Lady Luck is smiling on you!', 'We got a high roller!'],
+    lose: ['The house always wins, my friend.', 'What happens in Vegas stays in Vegas.', 'Shake it off. The night is young!'],
+    dumb: ['Are you kidding me? Who hits on that?', 'Come on, play the odds, buddy!', 'Ouch. The pit boss is laughing at you.'] },
+  montecarlo: { lang: 'fr-FR', rate: 0.95, pitch: 1.0,
+    win: [['Bravo! (Well done!)', 'Bravo !'], ['Magnifique!', 'Magnifique !'], ['Formidable!', 'Formidable !']],
+    lose: [['Quel dommage... (What a shame)', 'Quel dommage.'], ["C'est la vie. (That's life)", "C'est la vie."], ['Pas de chance... (No luck)', 'Pas de chance.']],
+    dumb: [["Mon Dieu, qu'est-ce que vous faites? (My God, what are you doing?)", "Mon Dieu, qu'est-ce que vous faites ?"], ['Non, non, non! (No, no, no!)', 'Non, non, non !'], ['Vous plaisantez? (You must be joking?)', 'Vous plaisantez ?']] },
+  westwest: { lang: 'en-US', rate: 0.9, pitch: 0.7,
+    win: ['Yeehaw! Rope that jackpot!', "That's a mighty fine hand, partner.", "Well I'll be! You're hotter than a Texas summer!"],
+    lose: ['Tough break, pardner.', 'Reckon the house got the drop on ya.', 'Dust yourself off and ride again.'],
+    dumb: ['Hold your horses, partner!', "That there's the dumbest play this side of the Pecos.", "You're diggin' your own grave, cowboy."] }
+};
+let talkTimer = null, talkLast = 0, talkRound = { said: 0, dumb: 0 }, ttsVoices = [], ttsPrimed = false;
+function loadVoices() { try { ttsVoices = speechSynthesis.getVoices() || []; } catch (e) {} }
+if ('speechSynthesis' in window) { loadVoices(); try { speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {} }
+function pickVoice(lang) {
+  const l = lang.toLowerCase(), same = v => v.lang && v.lang.replace('_', '-').toLowerCase() === l, pre = v => v.lang && v.lang.toLowerCase().startsWith(l.slice(0, 2));
+  return ttsVoices.find(same) || ttsVoices.find(pre) || null;
+}
+function showCaption(text) {
+  const el = $('talk'); el.textContent = '“' + text + '”'; el.classList.add('on');
+  clearTimeout(talkTimer); talkTimer = setTimeout(() => el.classList.remove('on'), 6500);
+}
+function ambLevel() { return (AMB_VOL[rules.ambVol] || 0.7) * (AMB_TRIM[THEMES[rules.theme].amb] || 1); }
+function speak(text, set) {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text); u.lang = set.lang; u.rate = set.rate || 1; u.pitch = set.pitch || 1; u.volume = 1;
+    const v = pickVoice(set.lang); if (v) u.voice = v;
+    const duck = on => { if (ambOn && ambGainNode && audioCtx) ambGainNode.gain.setTargetAtTime(ambLevel() * (on ? 0.3 : 1), audioCtx.currentTime, 0.12); };
+    u.onstart = () => duck(true); u.onend = () => duck(false); u.onerror = () => duck(false);
+    if (speechSynthesis.speaking) speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+// cat: 'win' | 'lose' | 'dumb'.  Returns true if a line was shown.
+function talk(cat, prob) {
+  if (rules.talk === 'off') return false;
+  const set = TALK[THEMES[rules.theme].amb]; if (!set || !set[cat]) return false;
+  if (prob !== undefined && Math.random() > prob) return false;
+  const now = Date.now(); if (cat !== 'dumb' && now - talkLast < 2500) return false;     // don't talk over a line that just played
+  talkLast = now;
+  const line = pick(set[cat]), cap = Array.isArray(line) ? line[0] : line, say = Array.isArray(line) ? line[1] : line;
+  showCaption(cap); talkRound.said++; if (cat === 'dumb') talkRound.dumb++;
+  if (rules.talk === 'voice') speak(say, set);
+  return true;
+}
+function primeTTS() {   // phones only allow speech after a first tap; this unlocks it quietly
+  if (ttsPrimed || !('speechSynthesis' in window)) return; ttsPrimed = true;
+  try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {}
+}
+['pointerdown', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, primeTTS, { passive: true }));
 
 /* ====================== Wiring ====================== */
 function addChip(v) { if (phase === 'bet' && betTotal() + v <= chips) { pendingChips.push(v); sfx('chip'); updateUI(); } }
@@ -1644,7 +1786,7 @@ function loadSettingsUI() {
   $('set_bj').value = String(rules.bj); $('set_dbl').value = rules.dbl; $('set_das').value = rules.das ? '1' : '0';
   $('set_maxh').value = rules.maxHands; $('set_surr').value = rules.surr ? '1' : '0'; $('set_min').value = rules.minBet;
   $('set_ins').value = rules.insurance ? '1' : '0'; $('set_hintmode').value = rules.hintMode; $('set_fb').value = rules.feedback ? '1' : '0';
-  $('set_sound').value = rules.sound ? '1' : '0'; $('set_ambvol').value = rules.ambVol;
+  $('set_sound').value = rules.sound ? '1' : '0'; $('set_ambvol').value = rules.ambVol; $('set_talk').value = rules.talk;
   $('set_speed').value = String(rules.speed); $('set_count').value = rules.showCount ? '1' : '0'; $('set_start').value = rules.start;
 }
 function readSettings() {
@@ -1654,7 +1796,7 @@ function readSettings() {
   rules.maxHands = +$('set_maxh').value; rules.surr = $('set_surr').value === '1'; rules.minBet = +$('set_min').value;
   rules.insurance = $('set_ins').value === '1'; rules.hintMode = $('set_hintmode').value; rules.feedback = $('set_fb').value === '1';
   const wasSound = rules.sound;
-  rules.sound = $('set_sound').value === '1'; rules.ambVol = $('set_ambvol').value;
+  rules.sound = $('set_sound').value === '1'; rules.ambVol = $('set_ambvol').value; rules.talk = $('set_talk').value;
   if (rules.sound !== wasSound) { if (rules.sound) { if (rules.ambient) startAmbient(); } else stopAmbient(); }
   else if (ambOn && ambGainNode) ambGainNode.gain.setTargetAtTime(AMB_VOL[rules.ambVol] || 0.7, audioCtx.currentTime, 0.2);
   rules.speed = +$('set_speed').value; rules.showCount = $('set_count').value === '1'; rules.start = +$('set_start').value;
