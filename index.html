@@ -1475,7 +1475,7 @@ async function deal() {
   const pb = betTotal();
   if (phase !== 'bet' || pb < rules.minBet || pb > chips) return;
   phase = 'busy'; lastBet = pb; chips -= pb; pendingChips = [];
-  insTaken = 0; insNet = 0; talkRound = { said: 0, dumb: 0 };
+  insTaken = 0; insNet = 0; talkRound = { said: 0, dumb: 0, result: false };
   clearTable(); setMsg(''); updateUI();
 
   if (needShuffle || cutReached()) await shuffleShoe();
@@ -1494,7 +1494,7 @@ async function deal() {
     insuranceResolve = null;
     const adv = insuranceAdvice(trueCount(), rules.hintMode === 'index');
     recordDecision(take === adv, (pBJ ? 'Even money' : 'Insurance') + ': you ' + (take ? 'took it' : 'declined') + ', strategy says ' + (adv ? 'take it' : 'decline'));
-    if (take !== adv) talk('dumb');
+    if (take && !adv) talk('dumb');                  // taking insurance when neither basic strategy nor the count supports it
     if (rules.feedback) {
       $('hint').className = take === adv ? 'good' : 'bad';
       $('hint').textContent = take === adv ? '✓ Matches strategy' : '✗ Strategy says ' + (adv ? 'take insurance' : 'decline insurance');
@@ -1541,7 +1541,11 @@ async function act(kind) {
   const rec = currentRec(h);
   const ok = rec.act === KIND_CODE[kind];
   recordDecision(ok, rec.desc.split(' — ')[0] + ': you chose ' + KIND_NAME[kind].toLowerCase() + ', strategy says ' + rec.text.toLowerCase());
-  if (!ok) talk('dumb');                                    // a questionable move gets a local's raised eyebrow
+  // Table talk reacts to plain basic strategy (a count-based play also counts as sound). If the card about to be drawn will bust the hand,
+  // stay quiet and let the bust itself get the comment, since a result outranks commentary on the move.
+  const basicOk = recommend(h.cards, val(dealer.cards[0]), av, rules, null).act === KIND_CODE[kind], fine = basicOk || ok;
+  const nextCard = shoe[shoe.length - 1], willBust = (kind === 'hit' || kind === 'double') && !!nextCard && info(h.cards.concat([nextCard])).total > 21;
+  if (!willBust) { if (!fine) talk('dumb'); else if (basicOk) talk('good', 0.2); }
   const hintEl = $('hint');
   if (rules.feedback) {
     hintEl.className = ok ? 'good' : 'bad';
@@ -1615,7 +1619,7 @@ async function settle() {
   phase = 'busy';
   const dT = info(dealer.cards).total;
   const dBJ = dealer.cards.length === 2 && dT === 21;
-  let net = insNet, sawBJ = false;
+  let net = insNet, sawBJ = false, allPush = true;
   hands.forEach(h => {
     const pT = info(h.cards).total;
     const pBJ = hands.length === 1 && !h.fromSplit && h.cards.length === 2 && pT === 21;
@@ -1629,7 +1633,7 @@ async function settle() {
     else if (pT === dT) { payout = h.bet; text = 'Push'; }
     else { payout = 0; text = 'Lose'; }
     chips += payout;
-    const diff = payout - h.bet; net += diff;
+    const diff = payout - h.bet; net += diff; if (diff !== 0) allPush = false;
     stats.hands++; if (diff > 0) stats.wins++; else if (diff < 0) stats.losses++; else stats.pushes++;
     const b = document.createElement('div'); b.className = 'badge ' + (diff > 0 ? 'win' : diff < 0 ? 'lose' : 'push');
     b.textContent = text + (diff > 0 ? ' +$' + fmt(diff) : diff < 0 ? ' -$' + fmt(-diff) : '');
@@ -1639,7 +1643,8 @@ async function settle() {
   setMsg(net > 0 ? 'You won $' + fmt(net) + '!' : net < 0 ? 'You lost $' + fmt(-net) + '.' : 'Even - no money changes hands.');
   sfx(sawBJ ? 'bj' : net > 0 ? 'win' : net < 0 ? 'lose' : 'push');
   if (net > 0) setTimeout(() => talk('win', sawBJ ? 1 : 0.85), 900);                    // let the jingle play first
-  else if (net < 0 && talkRound.said === 0) setTimeout(() => talk('lose', 0.7), 900);   // skip if we already commented this hand
+  else if (net < 0 && !talkRound.result && talkRound.dumb === 0) setTimeout(() => talk('lose', 0.7), 900);   // skip if a bust already got its line, or we already scolded
+  else if (net === 0 && allPush && insNet === 0) setTimeout(() => talk('push', 0.85), 900);   // a tied hand gets its own line (and no win/lose jingle)
   active = -1; phase = 'bet';
   if (chips < rules.minBet) {
     chips = rules.start;
@@ -1669,19 +1674,27 @@ function hint() {
 /* ====================== Table talk: local reactions as a caption bubble, plus an optional spoken voice ====================== */
 // A line is either "text" or ["caption", "how to pronounce it"] when the voice needs a respelling to get it right.
 const TALK = {
+  // New Orleans, Biloxi, London and Wild West use the owner's script (voice_script.md). Categories: win / lose / dumb (questionable move) /
+  // good (a sound basic-strategy move) / push (tied hand). The clip file for a line is <city>-<category><position>.mp3, positions counted from 0.
   neworleans: { lang: 'en-US', rate: 0.95, pitch: 0.9,
-    win: ['Yeah, you right!', 'Who dat?!', ['Ooh, look at dat lagniappe!', 'Ooh, look at dat lan-yap!'], 'Pass a good time, baby!'],
-    lose: [['Aïe!', 'Eye!'], ['Ooph, cher...', 'Ooph, share...'], "Dat's rough, brah.", ['Gotta let it roll off ya, podnah.', 'Gotta let it roll off ya, pod-nah.'], "Mardi Gras ain't every day."],
-    dumb: [["Mais, what you doin', cher?!", "May, what you doin', share?!"], 'Boy, you lost ya mind?!', ['Bless your heart, podnah...', 'Bless your heart, pod-nah...'], 'You tryin\' to feed the house or what?', 'Bruh!', ['Cher, bless your heart.', 'Share, bless your heart.']] },
+    win: ["Yeah, you right, dawlin'!", 'Who dat!', 'Aw, look at you, baby!', "Dat one's yours, brah."],
+    lose: ["Aw, dat ain't pretty.", "Oof, dawlin'.", "Dat's rough, brah.", 'Aw, would ya look at dat.', "Mardi Gras ain't every day."],
+    dumb: ["Aw, baby, what were ya thinkin'?", 'Boy, you lost ya mind?', "What you doin', dawlin'?", "You tryin' to feed the house or what?", 'Bruh!', 'Good Lord, baby.'],
+    good: ['Dere ya go. Smart move.', "Look at you! Ya know what ya doin'."],
+    push: ["Even Steven, dawlin'.", "Nobody got nothin' on dat one."] },
   biloxi: { lang: 'en-US', rate: 0.85, pitch: 0.85,
-    win: ['Lord have mercy, look at that!', "Now you're cookin' with peanut oil!", 'Shoot yeah, bud!', 'Hotty Toddy!', 'Hail State!'],
-    lose: ['Well, shoot...', 'Aw, man, hate that for ya.', "Can't win 'em all, hoss.", 'The Lord giveth and the house taketh away.', 'Might be time for a sweet tea break.'],
-    dumb: ['Well, bless your heart...', "Son, what in the world are you doin'?", "You're fixin' to get us all cleaned out.", "Now why'd you go and do a fool thing like that?"] },
+    win: ['Lord have mercy, look at that!', "Now you're cookin' with peanut oil!", 'Shoot yeah, bud!', 'Well, butter my biscuit!', 'Nicely done, my friend.'],
+    lose: ['Well, shoot.', 'Aw, man, hate that for ya.', "Can't win 'em all, hoss.", "Well, that dog won't hunt.", 'Might be time for a sweet tea break.'],
+    dumb: ['Well, bless your heart.', "Son, what in the world are you doin'?", 'Now that was a curious decision.', "Why'd you go and do that?"],
+    good: ["Now that's good ol' common sense.", "That's using your head, hoss."],
+    push: ["Well, we're square.", "Guess we're even, my friend."] },
   london: { lang: 'en-GB', rate: 1.0, pitch: 1.0,
-    win: ['Get in!', 'Have it!', 'Lovely jubbly!', 'Proper result, mate.', 'Drinks are on you then, yeah?'],
-    lose: ['Ah, brutal.', 'Gutted for you, mate.', 'Standard.', 'Classic.', "Right, well, that's that then.", 'Chin up, could be worse. Could be raining.'],
-    dumb: ['Mate, what are you playing at?!', 'You absolute muppet.', 'Are you having a laugh?', "Bold strategy. Let's see how that pans out..."] },
-  // The sets below are my own first drafts (not yet reviewed by the owner)
+    win: ['Get in!', 'Have it!', 'Lovely jubbly!', 'Proper result, mate.', 'Nice one, sunshine.'],
+    lose: ['Ah, brutal.', 'Gutted for you, mate.', 'Standard.', 'Classic.', "Right, well, that's that then.", 'Could be worse. Could be raining.'],
+    dumb: ['Mate, what are you playing at?', 'You absolute muppet.', 'Are you having a laugh?', "Well, that's a bit questionable, innit?"],
+    good: ['Good shout, that.', "You're using your loaf, mate."],
+    push: ['Call it quits on that one, shall we?', 'Neither of us wins. Fair enough.'] },
+  // The Vegas and Monte Carlo sets are first drafts (not yet reviewed by the owner)
   vegas: { lang: 'en-US', rate: 1.05, pitch: 1.1,
     win: ['Jackpot, baby!', 'Winner, winner, chicken dinner!', 'Lady Luck is smiling on you!', 'We got a high roller!'],
     lose: ['The house always wins, my friend.', 'What happens in Vegas stays in Vegas.', 'Shake it off. The night is young!'],
@@ -1691,11 +1704,13 @@ const TALK = {
     lose: [['Quel dommage... (What a shame)', 'Quel dommage.'], ["C'est la vie. (That's life)", "C'est la vie."], ['Pas de chance... (No luck)', 'Pas de chance.']],
     dumb: [["Mon Dieu, qu'est-ce que vous faites? (My God, what are you doing?)", "Mon Dieu, qu'est-ce que vous faites ?"], ['Non, non, non! (No, no, no!)', 'Non, non, non !'], ['Vous plaisantez? (You must be joking?)', 'Vous plaisantez ?']] },
   westwest: { lang: 'en-US', rate: 0.9, pitch: 0.7,
-    win: ['Yeehaw! Rope that jackpot!', "That's a mighty fine hand, partner.", "Well I'll be! You're hotter than a Texas summer!"],
-    lose: ['Tough break, pardner.', 'Reckon the house got the drop on ya.', 'Dust yourself off and ride again.'],
-    dumb: ['Hold your horses, partner!', "That there's the dumbest play this side of the Pecos.", "You're diggin' your own grave, cowboy."] }
+    win: ["Well, I'll be damned!", "That's a mighty fine hand, partner.", "Reckon that one's yours.", 'Nicely done, stranger.'],
+    lose: ['Tough break, partner.', 'Reckon the house got the drop on ya.', "That's the way the tumbleweed rolls.", 'Well, son of a gun.'],
+    dumb: ['Hold your horses, partner!', "You ain't the sharpest spur in the saddlebag.", "That's a mighty strange move, cowboy."],
+    good: ['You got a good head on your shoulders.', 'Wise move, partner.'],
+    push: ["Looks like we've got ourselves a standoff.", "Reckon we're square."] }
 };
-let talkTimer = null, talkLast = 0, talkRound = { said: 0, dumb: 0 }, ttsVoices = [], ttsPrimed = false;
+let talkTimer = null, talkLast = 0, talkRound = { said: 0, dumb: 0, result: false }, ttsVoices = [], ttsPrimed = false;
 function loadVoices() { try { ttsVoices = speechSynthesis.getVoices() || []; } catch (e) {} }
 if ('speechSynthesis' in window) { loadVoices(); try { speechSynthesis.onvoiceschanged = () => { loadVoices(); if (typeof buildVoiceRows === 'function') buildVoiceRows(); }; } catch (e) {} }
 // Pick the best-sounding voice the device offers for a city: right language first, then "natural / neural / enhanced / premium"
@@ -1723,10 +1738,16 @@ function pickVoice(lang, key) {
 let clipManifest = {};
 try { fetch('voices/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(j => { clipManifest = j || {}; }).catch(() => {}); } catch (e) {}
 function duckAmbient(on) { if (ambOn && ambGainNode && audioCtx) ambGainNode.gain.setTargetAtTime(ambLevel() * (on ? 0.3 : 1), audioCtx.currentTime, 0.12); }
+let curClip = null;
+// stop whatever is being said (device voice or recorded clip) so two lines never overlap; the newest line wins
+function stopTalk() {
+  try { if ('speechSynthesis' in window && speechSynthesis.speaking) speechSynthesis.cancel(); } catch (e) {}
+  if (curClip) { try { curClip.pause(); } catch (e) {} curClip = null; }
+}
 function playClip(file, onFail) {
   try {
-    const a = new Audio('voices/' + file); a.volume = 1;
-    a.onplay = () => duckAmbient(true); a.onended = () => duckAmbient(false); a.onerror = () => { duckAmbient(false); onFail(); };
+    const a = new Audio('voices/' + file); a.volume = 1; curClip = a;
+    a.onplay = () => duckAmbient(true); a.onended = () => { duckAmbient(false); if (curClip === a) curClip = null; }; a.onerror = () => { duckAmbient(false); onFail(); };
     const p = a.play(); if (p && p.catch) p.catch(() => { duckAmbient(false); onFail(); });
   } catch (e) { onFail(); }
 }
@@ -1754,16 +1775,23 @@ function sayLine(set, key, cat, idx) {
   const line = set[cat][idx], cap = Array.isArray(line) ? line[0] : line, say = Array.isArray(line) ? line[1] : line;
   showCaption(cap);
   if (rules.talk !== 'voice') return;
+  stopTalk();
   const clip = clipManifest[key + '/' + cat + idx], tts = () => speak(say, set, key);
   if (clip && typeof Audio !== 'undefined') playClip(clip, tts); else tts();
 }
-// cat: 'win' | 'lose' | 'dumb'.  Returns true if a line was shown.
+// cat: 'win' | 'lose' | 'push' (how a hand ended) or 'dumb' | 'good' (comment on a decision).  Returns true if a line was shown.
+// Rules: a questionable move always gets a reaction; praise ("good") is rare and at most once per hand; results (win/lose/push) are only
+// held back by another result, never by decision commentary; any new line replaces one still playing, so nothing overlaps.
+let talkLastResult = 0;
 function talk(cat, prob) {
   if (rules.talk === 'off') return false;
-  const set = TALK[THEMES[rules.theme].amb]; if (!set || !set[cat]) return false;
+  const set = TALK[THEMES[rules.theme].amb]; if (!set || !set[cat] || !set[cat].length) return false;
+  if (cat === 'good' && talkRound.said > 0) return false;
   if (prob !== undefined && Math.random() > prob) return false;
-  const now = Date.now(); if (cat !== 'dumb' && now - talkLast < 2500) return false;     // don't talk over a line that just played
-  talkLast = now;
+  const now = Date.now(), result = cat === 'win' || cat === 'lose' || cat === 'push';
+  if (result && now - talkLastResult < 2500) return false;
+  if (cat === 'good' && now - talkLast < 2500) return false;
+  talkLast = now; if (result) { talkLastResult = now; talkRound.result = true; }
   talkRound.said++; if (cat === 'dumb') talkRound.dumb++;
   sayLine(set, THEMES[rules.theme].amb, cat, Math.floor(Math.random() * set[cat].length));
   return true;
