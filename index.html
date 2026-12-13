@@ -201,6 +201,12 @@
   #settings select, .drillOpts select, input { padding: 4px; font-size: .9rem; }
   input[type=text], input[type=number] { width: 120px; }
   #settingsNote { font-size: .8rem; opacity: .75; margin-top: 8px; }
+  #voiceBox { grid-column: 1 / -1; }
+  .vtitle { font-weight: bold; margin: 4px 0 6px; }
+  .vrow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .vrow .vname { width: 110px; }
+  .vrow select { max-width: 230px; }
+  .vrow button { padding: 5px 12px; font-size: .85rem; }
   .statGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
   .stat { background: rgba(0,0,0,.25); border-radius: 8px; padding: 8px 10px; text-align: center; }
   .stat b { display: block; font-size: 1.3rem; }
@@ -413,6 +419,7 @@
         <select id="set_talk" class="live"><option value="voice">Voice + captions</option><option value="text">Captions only</option><option value="off">Off</option></select></label>
       <label>Ambient volume
         <select id="set_ambvol" class="live"><option value="low">Low</option><option value="med">Medium</option><option value="high">High</option></select></label>
+      <div id="voiceBox"><div class="vtitle">Voices for table talk (these are the voices your device offers)</div><div id="voiceRows"></div></div>
       <div><button class="secondary" id="resetBank">Reset bankroll</button></div>
     </div>
     <div id="settingsNote">Rule settings can only be changed between hands. Changing the number of decks brings a fresh shuffle at the next hand. Hints follow basic strategy for the rules shown above. With "count-based plays" on, hints also use the true count (the standard Illustrious 18 and Fab 4 index plays) and will reveal count information even when the count display is hidden.</div>
@@ -545,7 +552,7 @@ function insuranceAdvice(tc, useCount) {
 /* ====================== Settings ====================== */
 const DEFAULT_RULES = { decks: 6, pen: 75, h17: false, bj: 1.5, dbl: 'any', das: true, maxHands: 4, surr: false, insurance: true,
                         minBet: 5, speed: 1, showCount: true, start: 1000, hintMode: 'index', feedback: true, sound: true,
-                        theme: 'vegas', ambient: false, ambVol: 'med', talk: 'voice' };
+                        theme: 'vegas', ambient: false, ambVol: 'med', talk: 'voice', voices: {}, tunes: {} };
 let rules = Object.assign({}, DEFAULT_RULES);
 try { Object.assign(rules, JSON.parse(localStorage.getItem('bj_rules') || '{}')); } catch (e) {}
 
@@ -874,7 +881,7 @@ function applyTheme(id) {
 let ambOn = false, ambGainNode = null, ambNodes = [], ambTimers = [];
 const AMB_VOL = { low: 0.35, med: 0.7, high: 1.1 };
 // per-city loudness balance, set from offline measurements so every city's ambience sits at about the same level
-const AMB_TRIM = { vegas: 3.2, montecarlo: 0.86, macau: 1.21, atlantic: 3.0, singapore: 0.88, london: 1.77, neworleans: 0.54, biloxi: 0.85, westwest: 0.41 };
+const AMB_TRIM = { vegas: 1.78, montecarlo: 0.9, macau: 1.22, atlantic: 4.0, singapore: 0.87, london: 1.8, neworleans: 0.55, biloxi: 0.86, westwest: 0.4 };
 // same idea for the win / blackjack / loss jingles (aims for a similar peak level)
 const STING_TRIM = {
   vegas: { win: 2.3, bj: 2.0, lose: 3 }, montecarlo: { win: 1.07, bj: 0.73, lose: 1.76 }, macau: { win: 1.07, bj: 0.83, lose: 3 },
@@ -913,13 +920,22 @@ function iOsc(type, f, t0, dur, dest, cents) {
   if (cents) o.detune.value = cents; o.connect(dest); o.start(t0); o.stop(t0 + dur + 0.05); return o;
 }
 function iPiano(out, f, start, vol, dur, honky) {      // honky = saloon piano (brighter, slightly out of tune)
-  const c = audioCtx, t0 = anow() + start, d = dur || 2.5, g = envGain(out, t0, vol, 0.006, d, 0.3), lp = c.createBiquadFilter();
-  lp.type = 'lowpass'; lp.frequency.setValueAtTime(Math.min(9000, f * (honky ? 14 : 9)), t0);
-  lp.frequency.exponentialRampToValueAtTime(Math.max(500, f * 2.5), t0 + d * 0.6); lp.connect(g);
-  (honky ? [[1, 1], [2, .6], [3, .4], [4, .25], [5, .15]] : [[1, 1], [2, .42], [3, .2], [4, .1], [5, .05]]).forEach(([m, a]) => {
-    const pg = c.createGain(); pg.gain.value = a; pg.connect(lp); iOsc('sine', f * m, t0, d, pg, honky ? Math.random() * 16 - 8 : 0); });
-  if (honky) { const pg = c.createGain(); pg.gain.value = 0.7; pg.connect(lp); iOsc('triangle', f * 1.007, t0, d, pg); }
-  noise(start, 0.025, vol * 0.6, 3000, out);
+  // Modelled on a real piano: each note is two slightly different strings; the upper partials are a touch sharp (string stiffness)
+  // and die away faster than the fundamental; a soft thump from the hammer opens the note. Saloon pianos are brighter and more out of tune.
+  const c = audioCtx, t0 = anow() + start, d = Math.max(0.15, dur || 2.5), B = 0.0006;
+  const amps = honky ? [1, .75, .6, .42, .3, .2, .13] : [1, .55, .34, .2, .12, .07];
+  const strings = honky ? [-11, 9] : [-1.6, 1.6];
+  amps.forEach((a, i) => {
+    const n = i + 1, fn = f * n * Math.sqrt(1 + B * n * n), decay = d * Math.max(0.16, 1 - n * 0.12);
+    strings.forEach(cents => {
+      const pg = c.createGain(); pg.gain.setValueAtTime(0.0001, t0); pg.gain.linearRampToValueAtTime(vol * a * 0.5, t0 + 0.004);
+      pg.gain.exponentialRampToValueAtTime(vol * a * 0.18, t0 + Math.min(0.3, decay * 0.5)); pg.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
+      pg.connect(out); iOsc('sine', fn, t0, decay, pg, cents);
+    });
+  });
+  noise(start, 0.03, vol * 0.7, honky ? 2400 : 1500, out);
+  const th = c.createGain(); th.gain.setValueAtTime(vol * 0.45, t0); th.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09); th.connect(out);
+  iOsc('sine', Math.max(70, f * 0.5), t0, 0.1, th);
 }
 function iPluck(out, f, start, vol, dur, bendFrom) {   // guitar / zither style
   const c = audioCtx, t0 = anow() + start, g = envGain(out, t0, vol, 0.004, dur || 1.4, 0.35), lp = c.createBiquadFilter();
@@ -1015,37 +1031,7 @@ function ambBeat(bpm, fn) {
   loop();
 }
 
-// "Chatter": a few formant-filtered noise voices whose loudness jumps around many times a second, like people talking.
-// (Unlike ambBed, it has no slow rise-and-fall, so it never sounds like surf.)
-let ambVoiceTimers = [];
-function ambCrowd(vol, lo, hi) {
-  const c = audioCtx, n = c.sampleRate * 2, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-  [lo, (lo + hi) / 2, hi].forEach((freq, vi) => {
-    const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = vi * 0.4;
-    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 4;
-    const g = c.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(ambGainNode); s.start(); ambNodes.push(s);
-    const step = () => {
-      if (!ambOn || !ambGainNode) return;
-      g.gain.setTargetAtTime(Math.random() < 0.3 ? 0 : vol * (0.3 + Math.random() * 0.7), anow(), 0.025);
-      f.frequency.setTargetAtTime(freq * (0.85 + Math.random() * 0.3), anow(), 0.03);
-      ambVoiceTimers[vi] = setTimeout(step, 90 + Math.random() * 160);
-    };
-    step();
-  });
-}
-// a crowd cheer: a swell of voices plus a couple of "whoop" glides
-function ambCheer(vol) {
-  const c = audioCtx, o = ambOut(); if (!o) return;
-  const t0 = anow(), n = Math.floor(c.sampleRate * 2.6), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-  [700, 1300, 2100].forEach((freq, k) => {
-    const s = c.createBufferSource(); s.buffer = buf; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 2.5;
-    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol / (k + 1), t0 + 0.35); g.gain.setValueAtTime(vol / (k + 1), t0 + 0.9); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.4);
-    s.connect(f); f.connect(g); g.connect(o); s.start(t0);
-  });
-  A.tone(420, 0.1, 0.5, 'sawtooth', vol * 0.12, 760); A.tone(520, 0.3, 0.45, 'sawtooth', vol * 0.1, 900);
-}
+// Note: synthesized "voices" for a crowd sounded eerie, so no scene uses them. Crowds are suggested with applause, clinks and machine sounds instead.
 function iSteel(out, f, start, vol, dur) {              // steel drum: bright, round, short ring
   const c = audioCtx, t0 = anow() + start, d = dur || 0.9;
   [[1, 1, 1], [2, 0.55, 0.7], [3, 0.2, 0.45], [4.02, 0.12, 0.3]].forEach(([m, a, k]) => {
@@ -1056,23 +1042,28 @@ function iSteel(out, f, start, vol, dur) {              // steel drum: bright, r
 A.steel = wrapOut(ambOut, iSteel); T.steel = wrapOut(getStingBus, iSteel);
 
 const AMB_SCENES = {
-  vegas() {            // a busy casino floor: crowd chatter, slot machines, roulette, craps tables with cheers, coin payouts
-    ambCrowd(0.09, 500, 1800);
-    const P = [72, 74, 76, 79, 81, 84, 88];
-    // slot machines: reels clicking, then either a plain stop or a winning jingle with coins
-    ambEvery(1.2, 3.2, () => { const spin = 8 + Math.floor(Math.random() * 8); for (let i = 0; i < spin; i++) A.click(i * 0.06, 0.03, 2200 + (i % 3) * 300);
-      const t = spin * 0.06; [0, 0.22, 0.44].forEach(d => A.tone(160, t + d, 0.07, 'square', 0.03));
-      if (Math.random() < 0.45) { const n = 5 + Math.floor(Math.random() * 3), b = Math.floor(Math.random() * 2);
-        for (let i = 0; i < n; i++) { const m = P[Math.min(6, b + i)]; A.tone(mtof(m), t + 0.7 + i * 0.08, 0.1, 'square', 0.022); A.tone(mtof(m), t + 1.05 + i * 0.08, 0.1, 'square', 0.01); }
-        if (Math.random() < 0.5) for (let i = 0; i < 14; i++) A.bell(3000 + Math.random() * 2500, t + 1.4 + i * 0.06 + Math.random() * 0.02, 0.014, 0.25); } });
-    ambEvery(6, 12, () => { [1568, 1568, 1976].forEach((f, i) => A.bell(f, i * 0.16, 0.025, 0.7)); });          // machine "ding-ding-ding"
-    // roulette: the wheel hums, the ball rattles round and settles
-    ambEvery(15, 26, () => { A.noise(0, 2.6, 0.025, 450); let gap = 0.05, t = 0; for (let k = 0; k < 22; k++) { A.click(t, 0.05, 2800 + (k % 4) * 150); t += gap; gap *= 1.13; } A.click(t + 0.12, 0.07, 1800); A.bell(2093, t + 0.3, 0.02, 0.6); });
-    // craps: dice shaken, thrown, clatter on the felt, then the table roars
-    ambEvery(20, 34, () => { for (let k = 0; k < 12; k++) A.click(k * 0.045, 0.04, 2400 + Math.random() * 600);
+  vegas() {            // a busy casino floor: five slot machines of different pitch all playing at once, coins, roulette, craps with applause, quiet lounge piano
+    const SCALES = [[72, 74, 76, 79, 81, 84, 88], [74, 76, 78, 81, 83, 86, 90], [69, 71, 73, 76, 78, 81, 85], [67, 69, 71, 74, 76, 79, 83], [76, 78, 80, 83, 85, 88, 92]];   // each machine has its own sound
+    SCALES.forEach((P, mi) => {
+      const lo = 2 + mi * 0.7, hi = lo + 3 + mi * 0.4;          // different machines pull their levers at different rates
+      ambEvery(lo, hi, () => { const spin = 8 + Math.floor(Math.random() * 8), click = 2000 + mi * 350; for (let i = 0; i < spin; i++) A.click(i * 0.06, 0.028, click + (i % 3) * 250);
+        const t = spin * 0.06; [0, 0.22, 0.44].forEach(d => A.tone(130 + mi * 22, t + d, 0.07, 'square', 0.028));
+        if (Math.random() < 0.4) { const n = 5 + Math.floor(Math.random() * 3), b = Math.floor(Math.random() * 2);
+          for (let i = 0; i < n; i++) { const m = P[Math.min(6, b + i)]; A.tone(mtof(m), t + 0.7 + i * 0.08, 0.1, 'square', 0.02); A.tone(mtof(m), t + 1.05 + i * 0.08, 0.1, 'square', 0.009); }
+          if (Math.random() < 0.55) for (let i = 0; i < 14; i++) A.bell(3000 + Math.random() * 2500, t + 1.4 + i * 0.06 + Math.random() * 0.02, 0.013, 0.25); } });
+    });
+    ambEvery(5, 10, () => { [1568, 1568, 1976].forEach((f, i) => A.bell(f, i * 0.16, 0.022, 0.7)); });          // machine "ding-ding-ding"
+    ambEvery(15, 26, () => { let gap = 0.05, t = 0; for (let k = 0; k < 22; k++) { A.click(t, 0.05, 2800 + (k % 4) * 150); t += gap; gap *= 1.13; } A.click(t + 0.12, 0.07, 1800); A.bell(2093, t + 0.3, 0.02, 0.6); });   // roulette ball
+    ambEvery(20, 34, () => { for (let k = 0; k < 12; k++) A.click(k * 0.045, 0.04, 2400 + Math.random() * 600);                                       // craps: dice shaken, thrown, then applause
       const t = 0.8; for (let k = 0; k < 5; k++) A.click(t + k * (0.07 + Math.random() * 0.08), 0.06, 1500 + Math.random() * 500);
-      ambCheer(0.09); });
+      for (let k = 0; k < 80; k++) { const tt = 1.3 + Math.random() * 2, e = Math.sin(Math.PI * Math.min(1, (tt - 1.3) / 2)); A.click(tt, 0.05 * (0.3 + Math.random() * 0.7) * (0.25 + e), 1400 + Math.random() * 3400); } });
     ambEvery(40, 70, () => { for (let k = 0; k < 6; k++) A.tone(k % 2 ? 900 : 700, k * 0.17, 0.16, 'sine', 0.03); for (let i = 0; i < 18; i++) A.bell(3200 + Math.random() * 2000, 1 + i * 0.05, 0.014, 0.25); });   // jackpot siren + coins
+    // quiet lounge piano in the background, as on a real casino floor
+    const lounge = [[50, 53, 57, 60, 64], [55, 58, 62, 65, 69], [48, 52, 55, 59, 62], [53, 57, 60, 64, 67]]; let li = -1;
+    ambBeat(180, i => { const s = i % 16; if (s === 0) li = (li + 1) % 4; const ch = lounge[li];
+      if (s === 0 || s === 6 || s === 10) ch.slice(1).forEach((m, k) => A.piano(mtof(m), k * 0.02, 0.022, 1.6));
+      if (s === 0) A.bass(mtof(ch[0] - 12), 0, 0.07, 1.4);
+      if (s % 4 === 2 && Math.random() < 0.4) A.piano(mtof(pick(ch) + 12), 0, 0.02, 1.2); });
   },
   montecarlo() {       // grand piano arpeggios with strings, and the click of a roulette ball
     ambBed('lowpass', 380, 0.5, 0.02);
@@ -1084,7 +1075,6 @@ const AMB_SCENES = {
     ambEvery(20, 36, () => { let gap = 0.06, t = 0; for (let k = 0; k < 16; k++) { A.click(t, 0.05, 3000 + k * 40); t += gap; gap *= 1.17; } A.click(t + 0.1, 0.06, 2400); });
   },
   macau() {            // zither runs, fiddle melodies, gong, mahjong tiles and firecrackers
-    ambCrowd(0.04, 450, 1400);
     const P = [62, 64, 66, 69, 71, 74, 76, 78, 81];
     ambEvery(2.2, 5, () => { const up = Math.random() < 0.6, n = 5 + Math.floor(Math.random() * 4), s = Math.floor(Math.random() * 3);
       for (let k = 0; k < n; k++) { const idx = Math.max(0, Math.min(8, up ? s + k : s + n - k)); A.pluck(mtof(P[idx]), k * 0.075, 0.07, 1.6); }
@@ -1096,7 +1086,7 @@ const AMB_SCENES = {
     ambEvery(50, 90, () => { let t = 0; for (let k = 0; k < 14; k++) { A.noise(t, 0.03, 0.12 * (1 - k / 16), 1800 + Math.random() * 1500); t += 0.04 + Math.random() * 0.05; } });
   },
   atlantic() {         // surf, boardwalk crowd, gulls, a far-off carnival organ, a bell buoy
-    ambBed('lowpass', 450, 0.5, 0.05, 0.11, 0.04); ambBed('bandpass', 1400, 0.6, 0.012, 0.11, 0.01); ambCrowd(0.02, 500, 1400);
+    ambBed('lowpass', 450, 0.5, 0.05, 0.11, 0.04); ambBed('bandpass', 1400, 0.6, 0.012, 0.11, 0.01);
     const gull = t => { const f = 1500 + Math.random() * 500; A.tone(f, t, 0.28, 'sine', 0.03, f * 0.72); A.tone(f * 2.01, t, 0.28, 'sine', 0.008, f * 1.4); A.tone(f * 1.1, t + 0.34, 0.4, 'sine', 0.026, f * 0.7); };
     ambEvery(8, 18, () => { gull(0); if (Math.random() < 0.5) gull(0.9); });
     ambEvery(30, 55, () => { [72, 76, 79, 76, 72, 76, 79, 84, 79, 76, 72, 67].forEach((m, i) => { A.tone(mtof(m), i * 0.34, 0.3, 'square', 0.013); A.tone(mtof(m - 12), i * 0.34, 0.3, 'triangle', 0.015); }); });
@@ -1114,14 +1104,14 @@ const AMB_SCENES = {
       if (s % 4 === 2 && Math.random() < 0.35) A.ep(mtof(pick(ch.slice(1)) + 12), 0, 0.03, 1.6); });
   },
   london() {           // rain on the window, pub murmur, ticking clock, Westminster chimes, distant thunder
-    ambBed('highpass', 1800, 0.5, 0.022, 0.05, 0.008); ambBed('bandpass', 5000, 0.8, 0.008); ambCrowd(0.04, 400, 1200);
+    ambBed('highpass', 1800, 0.5, 0.022, 0.05, 0.008); ambBed('bandpass', 5000, 0.8, 0.008);
+    ambEvery(7, 15, () => A.bell(mtof(pick([96, 98, 100])), 0, 0.012, 0.5));                // a glass clinking somewhere in the pub
     ambBeat(60, i => A.noise(0, 0.03, 0.18, i % 2 ? 2800 : 2200));
     ambEvery(55, 75, () => { [[68, 0], [66, 0.95], [64, 1.9], [59, 2.85]].forEach(([m, t]) => A.bell(mtof(m), t, 0.07, 3.2));
       if (Math.random() < 0.4) { const n = 1 + Math.floor(Math.random() * 3); for (let k = 0; k < n; k++) A.bell(165, 5 + k * 3, 0.12, 6); } });
     ambEvery(40, 80, () => A.noise(0, 4, 0.10, 110));
   },
   neworleans() {       // a small jazz combo: walking bass, brushes, piano comping, muted trumpet licks over a 12-bar blues
-    ambCrowd(0.03, 450, 1500);
     const bpm = 112, beat = 60 / bpm, form = ['I', 'I', 'I', 'I', 'IV', 'IV', 'I', 'I', 'V', 'IV', 'I', 'V'];
     const walk = { I: [46, 50, 53, 55], IV: [51, 55, 58, 57], V: [53, 57, 60, 59] }, comp = { I: [56, 62], IV: [61, 67], V: [63, 69] };
     const licks = [[[0, 0, .5], [3, .66, .33], [5, 1, 1], [6, 2, .5], [7, 2.66, .33], [5, 3, 1]], [[7, 0, .66], [5, .66, .33], [3, 1, 1], [0, 2, 1], [3, 3, .5], [0, 3.5, .5]],
@@ -1145,22 +1135,33 @@ const AMB_SCENES = {
       if ((s === 0 || s === 3 || s === 6) && Math.random() < 0.7) { mi = Math.max(0, Math.min(6, mi + pick([-2, -1, -1, 0, 1, 1, 2]))); A.steel(mtof(scale[mi]), 0.02, 0.05, 1.1); } });
     ambEvery(25, 50, () => { const f = 1700 + Math.random() * 300; A.tone(f, 0, 0.3, 'sine', 0.02, f * 0.72); A.tone(f * 1.1, 0.36, 0.4, 'sine', 0.018, f * 0.7); });   // a far-off gull
   },
-  westwest() {         // a saloon piano front and centre (ragtime, with two tunes and the odd break), light wind, spurs, a coyote
-    ambBed('bandpass', 300, 0.8, 0.02, 0.06, 0.012);
-    const bass = [[36, 43], [41, 48], [43, 50], [36, 43]], chords = [[60, 64, 67], [60, 65, 69], [59, 62, 65, 67], [60, 64, 67]];
-    const tuneA = { 0: 76, 3: 79, 6: 76, 8: 72, 11: 76, 14: 79, 16: 77, 19: 81, 22: 77, 24: 72, 27: 77, 30: 81, 32: 79, 35: 83, 38: 79, 40: 74, 43: 77, 46: 79, 48: 76, 51: 72, 54: 79, 56: 76, 60: 72, 62: 67 };
-    const tuneB = { 0: 72, 2: 76, 4: 79, 7: 84, 10: 79, 12: 76, 14: 72, 16: 77, 18: 81, 20: 84, 23: 81, 26: 77, 28: 72, 30: 69, 32: 79, 34: 83, 36: 86, 39: 83, 42: 79, 44: 74, 46: 71, 48: 72, 50: 76, 52: 79, 54: 84, 56: 79, 58: 76, 60: 72 };
-    let resting = false, restLoops = 0, loop = -1;
-    ambBeat(480, i => { const s = i % 64;
-      if (s === 0) { loop++; if (restLoops > 0) { restLoops--; resting = true; } else { resting = false; if (Math.random() < 0.15) restLoops = 1; } }
+  westwest() {         // a saloon: an out-of-tune upright piano playing a ragtime stride (oom-pah left hand, syncopated right hand), chatter, glasses, spurs
+    // eight bars of ragtime in C at about 100 bpm: oom (bass note), pah (chord), oom (a different bass note), pah (chord)
+    const prog = ['C', 'C', 'G7', 'C', 'C7', 'F', 'C', 'G7'];
+    const bassOf = { C: [36, 43], G7: [31, 38], C7: [36, 43], F: [41, 36] }, chordOf = { C: [55, 60, 64], G7: [53, 59, 62], C7: [52, 58, 64], F: [57, 60, 65] };
+    const tune = [   // right hand, per bar: [sixteenth-note step, note]
+      [[0, 76], [1, 79], [3, 76], [4, 72], [6, 76], [8, 79], [10, 84], [12, 79], [14, 76]],
+      [[0, 72], [3, 76], [4, 79], [6, 76], [8, 72], [10, 67], [12, 72], [14, 76]],
+      [[0, 74], [2, 77], [3, 79], [6, 83], [8, 79], [10, 77], [12, 74], [14, 71]],
+      [[0, 72], [4, 76], [6, 79], [8, 84], [11, 79], [12, 76], [14, 72]],
+      [[0, 76], [1, 79], [3, 82], [4, 79], [6, 76], [8, 70], [10, 72], [12, 76], [14, 79]],
+      [[0, 77], [3, 81], [4, 77], [6, 72], [8, 77], [10, 81], [12, 84], [14, 81]],
+      [[0, 79], [2, 76], [4, 72], [6, 79], [8, 76], [10, 72], [12, 67], [14, 72]],
+      [[0, 74], [2, 77], [4, 79], [6, 83], [8, 86], [10, 83], [12, 79], [14, 74]]];
+    let resting = false, loop = -1;
+    ambBeat(400, i => { const s = i % 128, bar = Math.floor(s / 16), st = s % 16;
+      if (s === 0) { loop++; resting = loop > 0 && Math.random() < 0.12; }        // now and then the pianist takes a short break
       if (resting) return;
-      const mel = loop % 2 ? tuneB : tuneA, bar = Math.floor(s / 16), st = s % 16;
-      if (st === 0) A.piano(mtof(bass[bar][0]), 0, 0.16, 0.6, true);
-      if (st === 8) A.piano(mtof(bass[bar][1]), 0, 0.14, 0.6, true);
-      if (st === 4 || st === 12) chords[bar].forEach(m => A.piano(mtof(m), 0, 0.06, 0.35, true));
-      if (mel[s] !== undefined) A.piano(mtof(mel[s]), 0, 0.12, 0.7, true); });
-    ambEvery(14, 25, () => { for (let k = 0; k < 5; k++) A.tone(3000 + Math.random() * 1500, k * 0.04, 0.25, 'sine', 0.02); });
-    ambEvery(45, 85, () => { A.tone(520, 0, 0.9, 'sine', 0.035, 900); A.tone(900, 0.9, 1.3, 'sine', 0.03, 640); A.tone(1040, 0.9, 1.3, 'sine', 0.008, 720); });
+      const ch = prog[bar], b = bassOf[ch], cd = chordOf[ch];
+      if (st === 0) { A.piano(mtof(b[0]), 0, 0.16, 1.0, true); A.piano(mtof(b[0] + 12), 0, 0.09, 0.8, true); }
+      if (st === 8) A.piano(mtof(b[1]), 0, 0.13, 0.9, true);
+      if (st === 4 || st === 12) cd.forEach((m, k) => A.piano(mtof(m), k * 0.008, 0.055, 0.55, true));
+      tune[bar].forEach(([ms, m]) => { if (ms !== st) return; const accent = st === 0 || st === 8;
+        if (accent && Math.random() < 0.5) { A.piano(mtof(m - 1), 0, 0.07, 0.15, true); A.piano(mtof(m), 0.06, 0.12, 1.0, true); }       // a quick grace note into the beat
+        else A.piano(mtof(m), 0, 0.11, 0.9, true);
+        if (accent) A.piano(mtof(m - 12), 0, 0.05, 0.9, true); }); });
+    ambEvery(9, 18, () => A.bell(mtof(pick([96, 98, 100])), 0, 0.012, 0.5));                                                            // a glass clink
+    ambEvery(14, 25, () => { for (let k = 0; k < 5; k++) A.tone(3000 + Math.random() * 1500, k * 0.04, 0.25, 'sine', 0.02); });         // spurs
   }
 };
 
@@ -1217,7 +1218,7 @@ function startAmbient() {
   updateAmbBtn();
 }
 function stopAmbient() {
-  ambOn = false; ambTimers.forEach(clearTimeout); ambTimers = []; ambVoiceTimers.forEach(clearTimeout); ambVoiceTimers = [];
+  ambOn = false; ambTimers.forEach(clearTimeout); ambTimers = [];
   const g = ambGainNode, nodes = ambNodes; ambNodes = []; ambGainNode = null;
   if (g && audioCtx) {
     try { g.gain.cancelScheduledValues(audioCtx.currentTime); g.gain.setTargetAtTime(0, audioCtx.currentTime, 0.15); } catch (e) {}
@@ -1696,26 +1697,65 @@ const TALK = {
 };
 let talkTimer = null, talkLast = 0, talkRound = { said: 0, dumb: 0 }, ttsVoices = [], ttsPrimed = false;
 function loadVoices() { try { ttsVoices = speechSynthesis.getVoices() || []; } catch (e) {} }
-if ('speechSynthesis' in window) { loadVoices(); try { speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {} }
-function pickVoice(lang) {
-  const l = lang.toLowerCase(), same = v => v.lang && v.lang.replace('_', '-').toLowerCase() === l, pre = v => v.lang && v.lang.toLowerCase().startsWith(l.slice(0, 2));
-  return ttsVoices.find(same) || ttsVoices.find(pre) || null;
+if ('speechSynthesis' in window) { loadVoices(); try { speechSynthesis.onvoiceschanged = () => { loadVoices(); if (typeof buildVoiceRows === 'function') buildVoiceRows(); }; } catch (e) {} }
+// Pick the best-sounding voice the device offers for a city: right language first, then "natural / neural / enhanced / premium"
+// voices (much more human than the basic ones), then a few names that suit the region.
+const VOICE_PREFS = {
+  london: ['Ryan', 'Sonia', 'Daniel', 'Libby', 'Arthur', 'Oliver'], neworleans: ['Guy', 'Davis', 'Alex', 'Fred', 'Aaron', 'David'],
+  biloxi: ['Guy', 'Davis', 'Alex', 'Fred', 'Aaron', 'David'], westwest: ['Guy', 'Davis', 'Fred', 'Alex', 'David', 'Mark'],
+  vegas: ['Guy', 'Aria', 'Jenny', 'Aaron', 'Alex'], montecarlo: ['Henri', 'Denise', 'Remy', 'Thomas', 'Eloise', 'Paul', 'Julie']
+};
+function voiceScore(v, lang, key) {
+  const l = (v.lang || '').replace('_', '-').toLowerCase(), want = lang.toLowerCase(); let s = 0;
+  if (l === want) s += 10; else if (l.startsWith(want.slice(0, 2))) s += 4; else return -1;
+  if (/natural|neural|online/i.test(v.name)) s += 6;
+  if (/enhanced|premium|siri/i.test(v.name)) s += 4;
+  const prefs = VOICE_PREFS[key] || [], i = prefs.findIndex(p => new RegExp('\\b' + p + '\\b', 'i').test(v.name));
+  if (i >= 0) s += 3 - Math.min(i, 2) * 0.5;
+  return s;
+}
+function pickVoice(lang, key) {
+  let best = null, bs = -1;
+  ttsVoices.forEach(v => { const s = voiceScore(v, lang, key); if (s > bs) { bs = s; best = v; } });
+  return best;
+}
+// ---- recorded clips: if voices/manifest.json lists a clip for a line, it plays instead of the device voice ----
+let clipManifest = {};
+try { fetch('voices/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(j => { clipManifest = j || {}; }).catch(() => {}); } catch (e) {}
+function duckAmbient(on) { if (ambOn && ambGainNode && audioCtx) ambGainNode.gain.setTargetAtTime(ambLevel() * (on ? 0.3 : 1), audioCtx.currentTime, 0.12); }
+function playClip(file, onFail) {
+  try {
+    const a = new Audio('voices/' + file); a.volume = 1;
+    a.onplay = () => duckAmbient(true); a.onended = () => duckAmbient(false); a.onerror = () => { duckAmbient(false); onFail(); };
+    const p = a.play(); if (p && p.catch) p.catch(() => { duckAmbient(false); onFail(); });
+  } catch (e) { onFail(); }
 }
 function showCaption(text) {
   const el = $('talk'); el.textContent = '“' + text + '”'; el.classList.add('on');
   clearTimeout(talkTimer); talkTimer = setTimeout(() => el.classList.remove('on'), 6500);
 }
 function ambLevel() { return (AMB_VOL[rules.ambVol] || 0.7) * (AMB_TRIM[THEMES[rules.theme].amb] || 1); }
-function speak(text, set) {
+const TUNE_RATE = { slow: 0.8, normal: 1, fast: 1.2 }, TUNE_PITCH = { low: 0.8, normal: 1, high: 1.2 };
+function speak(text, set, key) {
   if (!('speechSynthesis' in window)) return;
   try {
-    const u = new SpeechSynthesisUtterance(text); u.lang = set.lang; u.rate = set.rate || 1; u.pitch = set.pitch || 1; u.volume = 1;
-    const v = pickVoice(set.lang); if (v) u.voice = v;
-    const duck = on => { if (ambOn && ambGainNode && audioCtx) ambGainNode.gain.setTargetAtTime(ambLevel() * (on ? 0.3 : 1), audioCtx.currentTime, 0.12); };
-    u.onstart = () => duck(true); u.onend = () => duck(false); u.onerror = () => duck(false);
+    const tune = (rules.tunes && rules.tunes[key]) || {};
+    const u = new SpeechSynthesisUtterance(text); u.lang = set.lang; u.volume = 1;
+    u.rate = (set.rate || 1) * (TUNE_RATE[tune.rate] || 1); u.pitch = (set.pitch || 1) * (TUNE_PITCH[tune.pitch] || 1);
+    const chosen = rules.voices && rules.voices[key] && ttsVoices.find(x => x.voiceURI === rules.voices[key]);   // a voice the player picked for this city
+    const v = chosen || pickVoice(set.lang, key); if (v) { u.voice = v; if (chosen) u.lang = v.lang; }
+    u.onstart = () => duckAmbient(true); u.onend = () => duckAmbient(false); u.onerror = () => duckAmbient(false);
     if (speechSynthesis.speaking) speechSynthesis.cancel();
     speechSynthesis.speak(u);
   } catch (e) {}
+}
+// show one line's caption and say it (a recorded clip if there is one, otherwise the device voice)
+function sayLine(set, key, cat, idx) {
+  const line = set[cat][idx], cap = Array.isArray(line) ? line[0] : line, say = Array.isArray(line) ? line[1] : line;
+  showCaption(cap);
+  if (rules.talk !== 'voice') return;
+  const clip = clipManifest[key + '/' + cat + idx], tts = () => speak(say, set, key);
+  if (clip && typeof Audio !== 'undefined') playClip(clip, tts); else tts();
 }
 // cat: 'win' | 'lose' | 'dumb'.  Returns true if a line was shown.
 function talk(cat, prob) {
@@ -1724,10 +1764,35 @@ function talk(cat, prob) {
   if (prob !== undefined && Math.random() > prob) return false;
   const now = Date.now(); if (cat !== 'dumb' && now - talkLast < 2500) return false;     // don't talk over a line that just played
   talkLast = now;
-  const line = pick(set[cat]), cap = Array.isArray(line) ? line[0] : line, say = Array.isArray(line) ? line[1] : line;
-  showCaption(cap); talkRound.said++; if (cat === 'dumb') talkRound.dumb++;
-  if (rules.talk === 'voice') speak(say, set);
+  talkRound.said++; if (cat === 'dumb') talkRound.dumb++;
+  sayLine(set, THEMES[rules.theme].amb, cat, Math.floor(Math.random() * set[cat].length));
   return true;
+}
+// ---- settings: pick a voice, speed and pitch for each city that talks ----
+function buildVoiceRows() {
+  const box = $('voiceRows'); if (!box) return; box.innerHTML = '';
+  const hasTTS = 'speechSynthesis' in window;
+  if (!hasTTS) { box.textContent = 'This browser has no built-in voices, so only captions are shown.'; return; }
+  Object.keys(THEMES).forEach(id => {
+    const key = THEMES[id].amb, set = TALK[key]; if (!set) return;
+    const row = document.createElement('div'); row.className = 'vrow';
+    const name = document.createElement('span'); name.className = 'vname'; name.textContent = THEMES[id].name; row.appendChild(name);
+    const vs = document.createElement('select'); vs.title = 'Voice'; vs.className = 'live';
+    const sorted = ttsVoices.slice().sort((a, b) => (b.lang.toLowerCase().startsWith(set.lang.slice(0, 2).toLowerCase()) ? 1 : 0) - (a.lang.toLowerCase().startsWith(set.lang.slice(0, 2).toLowerCase()) ? 1 : 0));
+    vs.innerHTML = '<option value="">Automatic (' + set.lang + ')</option>' + sorted.map(v => '<option value="' + v.voiceURI.replace(/"/g, '&quot;') + '">' + v.name + ' (' + v.lang + ')</option>').join('');
+    vs.value = (rules.voices && rules.voices[key]) || ''; row.appendChild(vs);
+    const mk = (label, opts, cur) => { const s = document.createElement('select'); s.title = label; s.className = 'live'; s.innerHTML = opts.map(o => '<option value="' + o[0] + '">' + o[1] + '</option>').join(''); s.value = cur || 'normal'; return s; };
+    const t = (rules.tunes && rules.tunes[key]) || {};
+    const rs = mk('Speed', [['slow', 'Slower'], ['normal', 'Normal speed'], ['fast', 'Faster']], t.rate), ps = mk('Pitch', [['low', 'Lower'], ['normal', 'Normal pitch'], ['high', 'Higher']], t.pitch);
+    row.appendChild(rs); row.appendChild(ps);
+    const test = document.createElement('button'); test.className = 'secondary'; test.textContent = 'Test'; row.appendChild(test);
+    const save = () => { rules.voices = rules.voices || {}; rules.tunes = rules.tunes || {};
+      if (vs.value) rules.voices[key] = vs.value; else delete rules.voices[key];
+      rules.tunes[key] = { rate: rs.value, pitch: ps.value }; saveState(); };
+    [vs, rs, ps].forEach(s => s.addEventListener('change', save));
+    test.addEventListener('click', () => { save(); const sv = rules.talk; if (sv !== 'voice') rules.talk = 'voice'; sayLine(set, key, 'dumb', Math.floor(Math.random() * set.dumb.length)); rules.talk = sv; });
+    box.appendChild(row);
+  });
 }
 function primeTTS() {   // phones only allow speech after a first tap; this unlocks it quietly
   if (ttsPrimed || !('speechSynthesis' in window)) return; ttsPrimed = true;
@@ -1881,7 +1946,7 @@ $('tcInput').addEventListener('keydown', e => { if (e.key === 'Enter') { if ($('
 /* ====================== Start ====================== */
 dealer.cardsEl = $('dealerCards');
 for (const id in THEMES) { const o = document.createElement('option'); o.value = id; o.textContent = THEMES[id].name; $('themeSel').appendChild(o); }
-loadSettingsUI(); updateSoundBtn(); updateAmbBtn();
+loadSettingsUI(); updateSoundBtn(); updateAmbBtn(); buildVoiceRows();
 document.documentElement.style.setProperty('--flip', (0.4 * rules.speed) + 's');
 newShoe();
 applyTheme(rules.theme);      // also builds the chip buttons and redraws
