@@ -93,12 +93,14 @@
   .card .face, .card .back { position: absolute; inset: 0; backface-visibility: hidden; border-radius: 8px; box-shadow: 0 3px 8px rgba(0,0,0,.55); }
   .card .face { background: linear-gradient(160deg, var(--face-a), var(--face-b)); color: var(--suit-black); overflow: hidden; border: 1px solid var(--face-edge); }
   .card .face.red { color: var(--suit-red); }
-  .corner { position: absolute; display: flex; flex-direction: column; align-items: center; line-height: 1; font-weight: bold; font-size: calc(var(--cw) * .24); }
+  .corner { position: absolute; display: flex; flex-direction: column; align-items: center; line-height: 1; font-weight: bold; font-size: calc(var(--cw) * .21); }
   .corner span + span { font-size: .85em; }
+  .corner span:first-child { letter-spacing: -.08em; }
+  .corner span.r2 { font-size: .84em; }
   .corner.tl { top: 4%; left: 7%; }
   .corner.br { bottom: 4%; right: 7%; transform: rotate(180deg); }
-  .pips { position: absolute; left: 21%; right: 21%; top: 11%; bottom: 11%; }
-  .pip { position: absolute; transform: translate(-50%,-50%); font-size: calc(var(--cw) * .27); line-height: 1; }
+  .pips { position: absolute; left: 29%; right: 29%; top: 11%; bottom: 11%; }
+  .pip { position: absolute; transform: translate(-50%,-50%); font-size: calc(var(--cw) * .22); line-height: 1; }
   .pip.flip { transform: translate(-50%,-50%) rotate(180deg); }
   .pip.big { font-size: calc(var(--cw) * .6); }
   .facecard { position: absolute; left: 20%; right: 20%; top: 12%; bottom: 12%; border: 2px solid currentColor; border-radius: 5px;
@@ -1280,7 +1282,7 @@ const PIPS = {
   '10': [[20,10],[80,10],[50,23],[20,37],[80,37],[20,63],[80,63],[50,77],[20,90],[80,90]]
 };
 function faceHTML(c) {
-  const corner = pos => '<div class="corner ' + pos + '"><span>' + c.r + '</span><span>' + c.s + '</span></div>';
+  const corner = pos => '<div class="corner ' + pos + '"><span' + (c.r.length > 1 ? ' class="r2"' : '') + '>' + c.r + '</span><span>' + c.s + '</span></div>';
   const emb = id => '<svg class="emb" viewBox="0 0 100 100"><use href="#' + id + '"/></svg>';
   let mid;
   if (c.r === 'A') mid = '<div class="aceEmb">' + emb('emb-ace') + '<span>' + c.s + '</span></div>';
