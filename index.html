@@ -60,12 +60,17 @@
   #skyline { position: absolute; left: 10px; right: 10px; bottom: 10px; height: 130px; z-index: -1; pointer-events: none;
     background: var(--accent); opacity: .16;
     -webkit-mask: var(--sky) center bottom / 100% 100% no-repeat; mask: var(--sky) center bottom / 100% 100% no-repeat; }
-  #cityMark { position: absolute; left: 0; right: 0; top: 40%; text-align: center; z-index: -1; pointer-events: none;
+  #cityMark { position: absolute; left: 0; right: 0; top: 17%; text-align: center; z-index: -1; pointer-events: none;
     font-family: var(--font-title); font-size: 4.6rem; letter-spacing: .22em; text-transform: uppercase; white-space: nowrap;
     color: var(--accent); opacity: .06; overflow: hidden; }
-  #felt { font-family: var(--font-title); position: absolute; top: 14px; left: 0; right: 0; text-align: center; pointer-events: none; color: var(--felt-text);
-    font-size: .78rem; letter-spacing: 3px; text-transform: uppercase; line-height: 1.7; }
-  #felt .big { font-size: 1rem; letter-spacing: 4px; }
+  /* the rules, "printed" on the felt in curved lines like a real table layout (text is filled in by updateUI) */
+  #felt { position: absolute; left: 7%; width: 86%; top: 36%; height: auto; z-index: -1; pointer-events: none; overflow: visible;
+    font-family: var(--font-title); text-transform: uppercase; fill: var(--accent); opacity: .62; }
+  #felt .l1 { font-size: 38px; letter-spacing: 7px; font-weight: bold; }
+  #felt .l2 { font-size: 23px; letter-spacing: 3px; }
+  #felt .l3 { font-size: 23px; letter-spacing: 4px; }
+  #felt .l4 { font-size: 15px; letter-spacing: 1.5px; opacity: .8; }
+  #felt .band { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 3 9; stroke-linecap: round; opacity: .7; }
 
   #topRow { position: absolute; top: 12px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 3; }
   #shoeWrap { text-align: center; font-size: .75rem; }
@@ -229,8 +234,9 @@
     body { padding: 6px; }
     h1 { font-size: 1.2rem; letter-spacing: 2px; }
     #rulesSummary { font-size: .7rem; width: 100%; order: 3; }
-    #felt { display: none; }
-    #cityMark { font-size: 2rem; top: 34%; }
+    #felt { left: 2%; width: 96%; top: 41%; }
+    #felt .l4 { display: none; }
+    #cityMark { font-size: 2rem; top: 22%; }
     #skyline { height: 90px; left: 6px; right: 6px; bottom: 6px; }
     #table { padding: 8px 6px 10px; border-width: 5px; border-radius: 16px; min-height: 0; }
     #table::before { display: none; }
@@ -284,7 +290,19 @@
   <div id="table">
     <div id="skyline"></div>
     <div id="cityMark"></div>
-    <div id="felt"></div>
+    <svg id="felt" viewBox="0 0 800 240" aria-hidden="true">
+      <defs>
+        <path id="arc1" d="M 50 40 Q 400 100 750 40"/>
+        <path id="arc2" d="M 80 98 Q 400 158 720 98"/>
+        <path id="arc3" d="M 170 148 Q 400 198 630 148"/>
+        <path id="arc4" d="M 110 212 Q 400 254 690 212"/>
+      </defs>
+      <text class="l1" text-anchor="middle"><textPath href="#arc1" startOffset="50%" id="felt1"></textPath></text>
+      <text class="l2" text-anchor="middle"><textPath href="#arc2" startOffset="50%" id="felt2"></textPath></text>
+      <path class="band" id="feltBand" d="M 130 166 Q 400 228 670 166"/>
+      <text class="l3" text-anchor="middle"><textPath href="#arc3" startOffset="50%" id="felt3"></textPath></text>
+      <text class="l4" text-anchor="middle"><textPath href="#arc4" startOffset="50%" id="felt4"></textPath></text>
+    </svg>
     <div id="topRow">
       <div id="countBox"></div>
       <div id="shoeWrap"><div id="shoe"><div class="backEmb"><svg class="emb" viewBox="0 0 100 100"><use href="#emb-ace"/></svg></div></div><div id="shoeInfo"></div></div>
@@ -1447,8 +1465,17 @@ function updateUI() {
   $('rulesSummary').textContent = rules.decks + (rules.decks === 1 ? ' deck' : ' decks') + ' · dealer ' + (rules.h17 ? 'hits' : 'stands on') +
     ' soft 17 · BJ ' + ({ '1.5': '3:2', '1.2': '6:5', '1': '1:1' }[String(rules.bj)]) + ' · DAS ' + (rules.das ? 'yes' : 'no') +
     ' · surrender ' + (rules.surr ? 'yes' : 'no') + ' · insurance ' + (rules.insurance ? 'yes' : 'no') + ' · min $' + rules.minBet;
-  $('felt').innerHTML = '<div class="big">' + THEMES[rules.theme].name + ' · Blackjack pays ' + ({ '1.5': '3 to 2', '1.2': '6 to 5', '1': '1 to 1' }[String(rules.bj)]) + '</div>' +
-    '<div>Dealer ' + (rules.h17 ? 'hits' : 'stands on') + ' soft 17' + (rules.insurance ? ' · Insurance pays 2 to 1' : '') + '</div>';
+  $('felt1').textContent = 'Blackjack pays ' + ({ '1.5': '3 to 2', '1.2': '6 to 5', '1': '1 to 1' }[String(rules.bj)]);
+  $('felt2').textContent = rules.h17 ? 'Dealer must draw to 16 and hit soft 17' : 'Dealer must draw to 16 and stand on all 17s';
+  $('felt3').textContent = rules.insurance ? 'Insurance pays 2 to 1' : '';
+  $('feltBand').style.display = rules.insurance ? '' : 'none';
+  $('felt4').textContent = [rules.dbl === 'any' ? 'Double any two cards' : 'Double on 9, 10, 11 only', rules.das ? 'Double after split' : 'No double after split',
+    rules.surr ? 'Late surrender' : 'No surrender'].join(' · ');
+  // a line that is too long for its curve (some city fonts are wide) is squeezed to fit instead of running off the end
+  [['felt1','arc1'],['felt2','arc2'],['felt3','arc3'],['felt4','arc4']].forEach(([t, p]) => { try {
+    const el = $(t), len = $(p).getTotalLength() * 0.94; el.removeAttribute('textLength'); el.removeAttribute('lengthAdjust');
+    if (el.getComputedTextLength() > len) { el.setAttribute('textLength', len); el.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
+  } catch (e) {} });
 }
 
 function updateStatsUI() {
