@@ -1737,10 +1737,24 @@ const TALK = {
     dumb: ["Whaddaya doin'?!", "Ya killin' me here!", 'Are ya serious right now?', 'Who taught you to play, a seagull?'],
     good: ["Now ya cookin', pal.", "That's the smart play, my friend."],
     push: ['Eh, nobody wins, nobody loses.', 'Call it a wash, pal.'] },
+  macau: { lang: 'en-HK', rate: 1.0, pitch: 1.0,       // Hong Kong / Macau English with a little Cantonese
+    win: ['Gung hei fat choy!', 'Wah, so lucky today!', 'Hou yun! Good fortune is with you!', 'The dragon smiles on you!'],
+    lose: ['Aiyah, so close!', "Don't worry, luck will come back.", 'The wheel of fortune keeps turning.', 'Aiyah. Next hand, maybe.'],
+    dumb: ['Aiyah, what are you doing?!', 'Wah! Are you sure about that?', 'Aiyah, think again, my friend!', 'Even the dealer is shaking his head.'],
+    good: ['Wah, smart play!', 'Very good. You know the game.'],
+    push: ['A tie. We go again.', 'Even hand. Deal again.'] },
+  singapore: { lang: 'en-SG', rate: 1.05, pitch: 1.0,       // Singlish
+    win: ['Wah, steady lah!', 'Shiok! Win already!', 'Wah, so power!', 'Confirm plus chop, you win!'],
+    lose: ['Aiyo, so sad.', 'Alamak, never mind lah.', 'No worries, try again can?', 'Wah, so unlucky one.'],
+    dumb: ['Wah lau eh, what are you doing?!', 'Aiyoh, you sure or not?', 'Why like that one?', 'Alamak! Think first, then play lah.'],
+    good: ['Steady lah, good move.', 'Wah, you know how to play ah.'],
+    push: ['Draw lah. No one wins.', 'Same-same. Deal again can?'] },
   montecarlo: { lang: 'fr-FR', rate: 0.95, pitch: 1.0,
     win: [['Bravo! (Well done!)', 'Bravo !'], ['Magnifique!', 'Magnifique !'], ['Formidable!', 'Formidable !']],
     lose: [['Quel dommage... (What a shame)', 'Quel dommage.'], ["C'est la vie. (That's life)", "C'est la vie."], ['Pas de chance... (No luck)', 'Pas de chance.']],
-    dumb: [["Mon Dieu, qu'est-ce que vous faites? (My God, what are you doing?)", "Mon Dieu, qu'est-ce que vous faites ?"], ['Non, non, non! (No, no, no!)', 'Non, non, non !'], ['Vous plaisantez? (You must be joking?)', 'Vous plaisantez ?']] },
+    dumb: [["Mon Dieu, qu'est-ce que vous faites? (My God, what are you doing?)", "Mon Dieu, qu'est-ce que vous faites ?"], ['Non, non, non! (No, no, no!)', 'Non, non, non !'], ['Vous plaisantez? (You must be joking?)', 'Vous plaisantez ?']],
+    good: [['Très bien joué! (Very well played!)', 'Très bien joué !'], ['Voilà un joueur qui connaît son affaire. (A player who knows the game)', 'Voilà un joueur qui connaît son affaire.']],
+    push: [['Égalité. (A tie)', 'Égalité.'], ['On recommence. (We go again)', 'On recommence.']] },
   westwest: { lang: 'en-US', rate: 0.9, pitch: 0.7,
     win: ["Well, I'll be damned!", "That's a mighty fine hand, partner.", "Reckon that one's yours.", 'Nicely done, stranger.'],
     lose: ['Tough break, partner.', 'Reckon the house got the drop on ya.', "That's the way the tumbleweed rolls.", 'Well, son of a gun.'],
@@ -1756,7 +1770,7 @@ if ('speechSynthesis' in window) { loadVoices(); try { speechSynthesis.onvoicesc
 const VOICE_PREFS = {
   london: ['Ryan', 'Sonia', 'Daniel', 'Libby', 'Arthur', 'Oliver'], neworleans: ['Guy', 'Davis', 'Alex', 'Fred', 'Aaron', 'David'],
   biloxi: ['Guy', 'Davis', 'Alex', 'Fred', 'Aaron', 'David'], westwest: ['Guy', 'Davis', 'Fred', 'Alex', 'David', 'Mark'],
-  vegas: ['Guy', 'Aria', 'Jenny', 'Aaron', 'Alex'], atlantic: ['Guy', 'Davis', 'Aaron', 'Alex', 'David'], montecarlo: ['Henri', 'Denise', 'Remy', 'Thomas', 'Eloise', 'Paul', 'Julie']
+  vegas: ['Guy', 'Aria', 'Jenny', 'Aaron', 'Alex'], macau: ['Sam', 'Danny', 'WanLung', 'HiuGaai', 'Jenny'], singapore: ['Wayne', 'Luna', 'Wei', 'Aria', 'Jenny'], atlantic: ['Guy', 'Davis', 'Aaron', 'Alex', 'David'], montecarlo: ['Henri', 'Denise', 'Remy', 'Thomas', 'Eloise', 'Paul', 'Julie']
 };
 function voiceScore(v, lang, key) {
   const l = (v.lang || '').replace('_', '-').toLowerCase(), want = lang.toLowerCase(); let s = 0;
