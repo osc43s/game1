@@ -43,8 +43,10 @@
   h1 { margin: 0; letter-spacing: 3px; font-size: 1.6rem; color: var(--title); text-shadow: var(--title-shadow); font-family: var(--font-title); }
   #headRight { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   #rulesSummary { font-size: .85rem; opacity: .8; }
-  #soundBtn, #ambBtn { padding: 4px 10px; font-size: 1.1rem; background: rgba(255,255,255,.15); color: #fff; box-shadow: none; }
-  #ambBtn.on { background: rgba(255,226,122,.35); }
+  #soundBtn, #ambBtn, #voiceBtn, #menuBtn { padding: 4px 10px; font-size: 1.1rem; background: rgba(255,255,255,.15); color: #fff; box-shadow: none; }
+  #ambBtn.on, #voiceBtn.on { background: rgba(255,226,122,.35); }
+  #menuBtn, #panelsBar { display: none; }
+  #countBox span { display: block; } #countBox .cl { display: none; }
   #themeSel { padding: 5px 6px; font-size: .9rem; border-radius: 6px; font-family: inherit; max-width: 150px; }
 
   /* ---------- table ---------- */
@@ -278,6 +280,76 @@
     details { padding: 8px 10px; }
     #settings { grid-template-columns: 1fr; }
   }
+
+  /* ---------- app mode: phones upright, and phones on their side ---------- */
+  @media (max-width: 640px), (orientation: landscape) and (max-height: 520px) {
+    html, body { height: 100%; }
+    body { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+    #app { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+    header { flex: 0 0 auto; flex-wrap: nowrap; align-items: center; gap: 6px; margin-bottom: 4px; }
+    h1 { font-size: 1rem; letter-spacing: 1px; }
+    #headRight { flex-wrap: nowrap; gap: 4px; margin-left: auto; min-width: 0; }
+    #rulesSummary { display: none; }
+    #themeSel { max-width: 108px; font-size: .8rem; padding: 3px 2px; }
+    #soundBtn, #ambBtn, #voiceBtn, #menuBtn { padding: 5px 8px; font-size: 1rem; }
+    #menuBtn { display: inline-block; }
+    /* the table fills the screen; the action buttons sit at the bottom edge */
+    #table { flex: 1 1 auto; min-height: 0; margin-top: 0; display: flex; flex-direction: column; overflow-y: auto; }
+    #topRow { position: static; flex: 0 0 auto; margin-bottom: 0; }
+    #countBox { padding: 3px 8px; font-size: .68rem; line-height: 1.3; border-radius: 8px; }
+    #countBox span { display: inline; margin-right: 8px; } #countBox .cl { display: inline; }
+    #countBox b { font-size: .78rem; }
+    #shoeWrap { position: absolute; top: 32px; right: 8px; }
+    #shoe { width: 30px; height: 42px; border-width: 2px; border-radius: 5px; box-shadow: 1px 1px 0 #0d2260, 2px 2px 0 #0a1a4a; }
+    #shoeInfo { display: none; }
+    #dealerArea { flex: 0 0 auto; min-height: calc(var(--ch) + 20px); padding-top: 0; margin: 0; }
+    .area h2 { margin-bottom: 2px; font-size: .85rem; }
+    #playerArea { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; margin: 0; }
+    #playerHands { min-height: 0; }
+    #bottom { flex: 0 0 auto; margin-top: 4px; }
+    #bankBox { align-items: center; }
+    #table:not(.betting) #betSpot { display: none; }
+    #table:not(.betting) #betTip { display: none; }
+    /* the sheet that holds stats, drills and settings */
+    #panels { display: none; position: fixed; inset: 0; z-index: 100; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      background: linear-gradient(#0a2418, #05140d);
+      padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
+    #panels.open { display: block; }
+    #panelsBar { display: flex; justify-content: space-between; align-items: center; position: sticky; top: -8px; z-index: 2; padding: 8px 0; background: #07190f; }
+    #panelsBar b { font-size: 1rem; }
+  }
+  /* taller phones held upright have spare room, so the cards can be bigger */
+  @media (max-width: 640px) and (min-height: 740px) { :root { --cw: 66px; --ch: 95px; --overlap: -17px; } }
+  /* phone on its side: table on the left, buttons in a column on the right */
+  @media (orientation: landscape) and (max-height: 520px) {
+    :root { --cw: 44px; --ch: 63px; --overlap: -13px; }
+    body { padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+    h1 { display: none; }
+    #table { display: grid; grid-template-columns: minmax(0, 1fr) 216px; grid-template-rows: auto auto auto auto auto minmax(0, 1fr); column-gap: 8px; padding: 6px 8px; overflow: hidden; }
+    #felt, #cityMark { display: none; }
+    #skyline { height: 60px; }
+    #topRow { grid-column: 1; grid-row: 1; }
+    #dealerArea { grid-column: 1; grid-row: 2; min-height: calc(var(--ch) + 18px); }
+    #message { grid-column: 1; grid-row: 3; font-size: .95rem; min-height: 1.2rem; margin: 1px 0; }
+    #hint { grid-column: 1; grid-row: 4; font-size: .8rem; min-height: 1rem; margin: 0; }
+    #talk { grid-column: 1; grid-row: 5; font-size: .8rem; min-height: 1rem; margin: 0 auto; }
+    #playerArea { grid-column: 1; grid-row: 6; }
+    #bottom { grid-column: 2; grid-row: 1 / -1; flex-direction: column; align-items: stretch; justify-content: center; gap: 3px; margin: 0; flex-wrap: nowrap; min-height: 0; overflow-y: auto; }
+    #spacer { display: none; }
+    #bankBox { min-width: 0; justify-content: center; }
+    #bankBox .title { font-size: .85rem; margin: 0 0 8px; }
+    #bankRack { display: none; }
+    #center { min-width: 0; flex: 0 1 auto; }
+    #betSpot { width: 100px; height: 50px; margin: 12px auto 4px; }
+    #shoeWrap { top: 6px; right: 232px; }
+    #betSpot .tip { top: 18px; font-size: .65rem; }
+    .controls { margin-top: 3px; gap: 4px; }
+    button.chipbtn, button.chipbtn .chipd { width: 40px; height: 40px; }
+    #betControls .controls:last-child button { flex: 1 1 44%; padding: 9px 4px; }
+    #betControls .controls:last-child #deal { flex: 1 1 100%; }
+    #playControls, #insControls { display: grid; grid-template-columns: 1fr 1fr; }
+    #playControls button, #insControls button { padding: 10px 4px; }
+  }
 </style>
 </head>
 <body>
@@ -291,8 +363,10 @@
     <div id="headRight">
       <div id="rulesSummary"></div>
       <select id="themeSel" title="Table theme"></select>
-      <button id="ambBtn" title="Ambient background sound on/off">🎵</button>
-      <button id="soundBtn" title="Sound on/off">🔊</button>
+      <button id="ambBtn" title="Music (background sound) on/off">🎵</button>
+      <button id="voiceBtn" title="Voices on/off (captions stay on)">🗣️</button>
+      <button id="soundBtn" title="All sound on/off">🔊</button>
+      <button id="menuBtn" title="Stats, drills and settings">☰</button>
     </div>
   </header>
 
@@ -326,7 +400,7 @@
     <div id="hint"></div>
     <div id="talk"></div>
 
-    <div class="area"><div id="playerHands"></div></div>
+    <div class="area" id="playerArea"><div id="playerHands"></div></div>
 
     <div id="bottom">
       <div id="bankBox">
@@ -365,6 +439,8 @@
     </div>
   </div>
 
+  <div id="panels">
+  <div id="panelsBar"><b>Stats, drills &amp; settings</b><button id="panelsClose" class="secondary">✕ Close</button></div>
   <details id="statsPanel">
     <summary>Stats &amp; strategy score</summary>
     <div class="statGrid" id="statGrid"></div>
@@ -455,6 +531,7 @@
     </div>
     <div id="settingsNote">Rule settings can only be changed between hands. Changing the number of decks brings a fresh shuffle at the next hand. Hints follow basic strategy for the rules shown above. With "count-based plays" on, hints also use the true count (the standard Illustrious 18 and Fab 4 index plays) and will reveal count information even when the count display is hidden.</div>
   </details>
+  </div>
 </div>
 
 <script>
@@ -654,7 +731,9 @@ function sfx(name) {
     }
   } catch (e) {}
 }
-function updateSoundBtn() { $('soundBtn').textContent = rules.sound ? '🔊' : '🔇'; }
+function updateSoundBtn() { $('soundBtn').textContent = rules.sound ? '🔊' : '🔇'; updateVoiceBtn(); }
+function updateVoiceBtn() { const b = $('voiceBtn'); if (!b) return; const on = rules.talk === 'voice' && rules.sound; b.textContent = on ? '🗣️' : '🤫'; b.classList.toggle('on', on);
+  b.title = on ? 'Voices on: tap to silence them (captions stay)' : 'Voices off: tap to turn them on'; }
 
 /* ====================== Themes ====================== */
 const BASE_VARS = {
@@ -1431,7 +1510,8 @@ function setMsg(t) { $('message').textContent = t; }
 
 function updateUI() {
   const pb = betTotal();
-  const narrow = window.matchMedia('(max-width: 640px)').matches;
+  const narrow = window.matchMedia('(max-width: 640px), (orientation: landscape) and (max-height: 520px)').matches;   // phone, upright or on its side
+  $('table').classList.toggle('betting', phase === 'bet');
   $('chipsTotal').textContent = fmt(chips - pb);
   $('betAmt').textContent = fmt(pb);
   $('betTip').style.display = pb ? 'none' : '';
@@ -1448,8 +1528,8 @@ function updateUI() {
   const decksLeft = shoe.length / 52;
   const tc = rc / Math.max(decksLeft, 0.5);
   $('countBox').innerHTML = rules.showCount
-    ? 'Running count: <b>' + signed(rc) + '</b><br>True count: <b>' + signed(Math.round(tc * 10) / 10) + '</b><br>Decks left: ' + decksLeft.toFixed(1)
-    : 'Count hidden<br>Decks left: ' + decksLeft.toFixed(1);
+    ? '<span>Running count: <b>' + signed(rc) + '</b></span><span>True count: <b>' + signed(Math.round(tc * 10) / 10) + '</b></span><span>Decks left: ' + decksLeft.toFixed(1) + '</span><span class="cl">' + shoe.length + ' cards</span>'
+    : '<span>Count hidden</span><span>Decks left: ' + decksLeft.toFixed(1) + '</span><span class="cl">' + shoe.length + ' cards</span>';
   $('shoeInfo').innerHTML = shoe.length + ' cards left' + (cutReached() ? '<br>Cut card reached' : '');
 
   const bet = phase === 'bet', ins = phase === 'insurance';
@@ -1886,7 +1966,7 @@ function startLine(item) {
     clearTimeout(talkSafety); hideCaption(1200);                     // caption lingers briefly after the voice stops
     setTimeout(() => { const n = talkPending; talkPending = null; if (n) startLine(n); else talkPlaying = false; }, 350);
   };
-  if (rules.talk !== 'voice') { talkSafety = setTimeout(done, Math.min(4500, 1800 + cap.length * 55)); return; }   // captions only: time it to the text
+  if (rules.talk !== 'voice' || !rules.sound) { talkSafety = setTimeout(done, Math.min(4500, 1800 + cap.length * 55)); return; }   // captions only: time it to the text
   talkSafety = setTimeout(done, 9000);                               // safety net in case a voice never reports it has finished
   stopTalk();
   // a manifest entry is either "file.mp3" or { "file": "file.mp3", "volume": 0.6 } (volume 0 to 1 evens out loud clips)
@@ -1980,8 +2060,13 @@ $('insTake').addEventListener('click', () => { if (insuranceResolve) insuranceRe
 $('insDecline').addEventListener('click', () => { if (insuranceResolve) insuranceResolve(false); });
 $('soundBtn').addEventListener('click', () => {
   rules.sound = !rules.sound; $('set_sound').value = rules.sound ? '1' : '0'; updateSoundBtn(); saveState(); sfx('click');
-  if (rules.sound) { if (rules.ambient) startAmbient(); } else stopAmbient();
+  if (rules.sound) { if (rules.ambient) startAmbient(); } else { stopAmbient(); stopTalk(); }
   updateAmbBtn();
+});
+$('voiceBtn').addEventListener('click', () => {
+  if (rules.talk === 'voice') { rules.talk = 'text'; stopTalk(); duckAmbient(false); }       // silence now; captions keep showing
+  else { rules.talk = 'voice'; if (!rules.sound) { rules.sound = true; $('set_sound').value = '1'; if (rules.ambient) startAmbient(); } }
+  $('set_talk').value = rules.talk; updateSoundBtn(); saveState();
 });
 $('ambBtn').addEventListener('click', () => {
   rules.ambient = !rules.ambient;
@@ -2020,6 +2105,12 @@ function readSettings() {
   document.documentElement.style.setProperty('--flip', (0.4 * rules.speed) + 's');
   updateSoundBtn(); saveState(); updateUI();
 }
+// the menu sheet (phones): stats, drills and settings
+$('menuBtn').addEventListener('click', () => $('panels').classList.add('open'));
+$('panelsClose').addEventListener('click', () => $('panels').classList.remove('open'));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('panels').classList.remove('open'); });
+// turning the phone (or resizing) re-draws the chips at the right size
+try { window.matchMedia('(orientation: landscape)').addEventListener('change', () => updateUI()); window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => updateUI(), 150); }); } catch (e) {}
 document.querySelectorAll('#settings select').forEach(s => s.addEventListener('change', readSettings));
 $('resetBank').addEventListener('click', () => { chips = rules.start; pendingChips = []; lastBet = 0; saveState(); setMsg('Bankroll reset to $' + chips + '.'); updateUI(); });
 $('resetStats').addEventListener('click', () => {
