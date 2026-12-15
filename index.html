@@ -24,13 +24,19 @@
     --font-title: Georgia, serif; --title-shadow: 0 2px 4px #000; --sky: none;
     --felt-pattern: repeating-radial-gradient(circle at 17% 23%, rgba(255,255,255,.025) 0 1px, transparent 1px 4px);
   }
-  html { -webkit-text-size-adjust: 100%; }
-  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; touch-action: manipulation; overscroll-behavior-y: none; }   /* no double-tap zoom, no pull-down-to-refresh / bounce */
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   button { touch-action: manipulation; }
+  /* the table behaves like an app surface: no accidental text selection or press-and-hold menus (settings text stays selectable) */
+  #table, #bottom, button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  button { -webkit-appearance: none; appearance: none; }
   body {
     margin: 0; min-height: 100vh; font-family: Georgia, serif; color: #fff;
     background: var(--bg-extra), radial-gradient(ellipse at top, var(--bg-a), var(--bg-b)); background-attachment: fixed;
     padding: 14px; display: flex; justify-content: center;
+    /* keep clear of the notch (sideways) and the home-bar strip at the bottom of the phone */
+    padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right));
+    padding-bottom: max(14px, calc(env(safe-area-inset-bottom) + 6px)); padding-top: max(14px, env(safe-area-inset-top));
   }
   #app { width: 100%; max-width: 1000px; min-width: 0; }
   header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; }
@@ -231,11 +237,14 @@
   /* ---------- phones ---------- */
   @media (max-width: 640px) {
     :root { --cw: 56px; --ch: 80px; --overlap: -12px; }
-    body { padding: 6px; }
+    body { padding: 6px; padding-left: max(6px, env(safe-area-inset-left)); padding-right: max(6px, env(safe-area-inset-right));
+           padding-bottom: max(10px, calc(env(safe-area-inset-bottom) + 6px)); padding-top: max(6px, env(safe-area-inset-top)); }
     h1 { font-size: 1.2rem; letter-spacing: 2px; }
     #rulesSummary { font-size: .7rem; width: 100%; order: 3; }
     #felt { left: 2%; width: 96%; top: 41%; }
     #felt .l4 { display: none; }
+    #felt { transition: opacity .4s; }
+    #table.inHand #felt { opacity: .13; }
     #cityMark { font-size: 2rem; top: 22%; }
     #skyline { height: 90px; left: 6px; right: 6px; bottom: 6px; }
     #table { padding: 8px 6px 10px; border-width: 5px; border-radius: 16px; min-height: 0; }
@@ -433,6 +442,8 @@
         <select id="set_hintmode" class="live"><option value="index">Basic + count-based plays</option><option value="basic">Basic strategy only</option></select></label>
       <label>Feedback after each move
         <select id="set_fb" class="live"><option value="1">On</option><option value="0">Off</option></select></label>
+      <label>Vibration on taps and results (Android phones)
+        <select id="set_haptics" class="live"><option value="1">On</option><option value="0">Off</option></select></label>
       <label>Sound
         <select id="set_sound" class="live"><option value="1">On</option><option value="0">Off</option></select></label>
       <label>Table talk (local reactions)
@@ -572,7 +583,7 @@ function insuranceAdvice(tc, useCount) {
 /* ====================== Settings ====================== */
 const DEFAULT_RULES = { decks: 6, pen: 75, h17: false, bj: 1.5, dbl: 'any', das: true, maxHands: 4, surr: false, insurance: true,
                         minBet: 5, speed: 1, showCount: true, start: 1000, hintMode: 'index', feedback: true, sound: true,
-                        theme: 'vegas', ambient: false, ambVol: 'med', talk: 'voice', voices: {}, tunes: {} };
+                        theme: 'vegas', haptics: true, ambient: false, ambVol: 'med', talk: 'voice', voices: {}, tunes: {} };
 let rules = Object.assign({}, DEFAULT_RULES);
 try { Object.assign(rules, JSON.parse(localStorage.getItem('bj_rules') || '{}')); } catch (e) {}
 
@@ -614,7 +625,11 @@ function noise(start, dur, vol, freq, dest) {
   const g = c.createGain(); g.gain.value = vol || 0.3;
   s.connect(f).connect(g).connect(dest || c.destination); s.start(anow() + start);
 }
+// a short buzz on Android phones (iPhones don't allow it from a web page, so this quietly does nothing there)
+const BUZZ = { chip: 8, win: [30, 40, 30], bj: [40, 40, 40, 40, 90], lose: 70, push: 25 };
+function buzz(pattern) { try { if (rules.haptics && navigator.vibrate) navigator.vibrate(pattern); } catch (e) {} }
 function sfx(name) {
+  if (BUZZ[name]) buzz(BUZZ[name]);
   if (!rules.sound) return;
   try {
     if (name === 'win' || name === 'bj' || name === 'lose') {      // each city has its own jingles
@@ -1465,6 +1480,7 @@ function updateUI() {
   $('rulesSummary').textContent = rules.decks + (rules.decks === 1 ? ' deck' : ' decks') + ' · dealer ' + (rules.h17 ? 'hits' : 'stands on') +
     ' soft 17 · BJ ' + ({ '1.5': '3:2', '1.2': '6:5', '1': '1:1' }[String(rules.bj)]) + ' · DAS ' + (rules.das ? 'yes' : 'no') +
     ' · surrender ' + (rules.surr ? 'yes' : 'no') + ' · insurance ' + (rules.insurance ? 'yes' : 'no') + ' · min $' + rules.minBet;
+  $('table').classList.toggle('inHand', $('playerHands').children.length > 0);
   $('felt1').textContent = 'Blackjack pays ' + ({ '1.5': '3 to 2', '1.2': '6 to 5', '1': '1 to 1' }[String(rules.bj)]);
   $('felt2').textContent = rules.h17 ? 'Dealer must draw to 16 and hit soft 17' : 'Dealer must draw to 16 and stand on all 17s';
   $('felt3').textContent = rules.insurance ? 'Insurance pays 2 to 1' : '';
@@ -1952,6 +1968,7 @@ $('rebet').addEventListener('click', () => {
   sfx('chip'); updateUI();
 });
 $('deal').addEventListener('click', deal);
+document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#table button, #bottom button, #betSpot')) buzz(8); }, { passive: true });
 $('hit').addEventListener('click', () => act('hit'));
 $('stand').addEventListener('click', () => act('stand'));
 $('double').addEventListener('click', () => act('double'));
@@ -1984,6 +2001,7 @@ function loadSettingsUI() {
   $('set_maxh').value = rules.maxHands; $('set_surr').value = rules.surr ? '1' : '0'; $('set_min').value = rules.minBet;
   $('set_ins').value = rules.insurance ? '1' : '0'; $('set_hintmode').value = rules.hintMode; $('set_fb').value = rules.feedback ? '1' : '0';
   $('set_sound').value = rules.sound ? '1' : '0'; $('set_ambvol').value = rules.ambVol; $('set_talk').value = rules.talk;
+  $('set_haptics').value = rules.haptics ? '1' : '0';
   $('set_speed').value = String(rules.speed); $('set_count').value = rules.showCount ? '1' : '0'; $('set_start').value = rules.start;
 }
 function readSettings() {
@@ -1996,6 +2014,7 @@ function readSettings() {
   rules.sound = $('set_sound').value === '1'; rules.ambVol = $('set_ambvol').value; rules.talk = $('set_talk').value;
   if (rules.sound !== wasSound) { if (rules.sound) { if (rules.ambient) startAmbient(); } else stopAmbient(); }
   else if (ambOn && ambGainNode) ambGainNode.gain.setTargetAtTime(AMB_VOL[rules.ambVol] || 0.7, audioCtx.currentTime, 0.2);
+  rules.haptics = $('set_haptics').value === '1';
   rules.speed = +$('set_speed').value; rules.showCount = $('set_count').value === '1'; rules.start = +$('set_start').value;
   if (rules.decks !== oldDecks) needShuffle = true;
   document.documentElement.style.setProperty('--flip', (0.4 * rules.speed) + 's');
@@ -2080,6 +2099,18 @@ dealer.cardsEl = $('dealerCards');
 for (const id in THEMES) { const o = document.createElement('option'); o.value = id; o.textContent = THEMES[id].name; $('themeSel').appendChild(o); }
 loadSettingsUI(); updateSoundBtn(); updateAmbBtn(); buildVoiceRows();
 document.documentElement.style.setProperty('--flip', (0.4 * rules.speed) + 's');
+// keep the phone screen from dimming or locking while the game is open (it must be asked again whenever the app comes back to the front)
+let wakeLock = null;
+async function keepAwake() {
+  try {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || wakeLock) return;
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; });
+  } catch (e) { wakeLock = null; }
+}
+document.addEventListener('visibilitychange', keepAwake);
+document.addEventListener('pointerdown', keepAwake, { passive: true });
+keepAwake();
 newShoe();
 applyTheme(rules.theme);      // also builds the chip buttons and redraws
 updateStatsUI();
