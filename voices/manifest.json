@@ -1,148 +1,1802 @@
 {
-  "atlantic/dumb0": { "file": "atlantic-dumb0.mp3", "volume": 0.44 },
-  "atlantic/dumb1": { "file": "atlantic-dumb1.mp3", "volume": 0.65 },
-  "atlantic/dumb2": { "file": "atlantic-dumb2.mp3", "volume": 0.6 },
-  "atlantic/dumb3": { "file": "atlantic-dumb3.mp3", "volume": 0.46 },
-  "atlantic/good0": { "file": "atlantic-good0.mp3", "volume": 0.5 },
-  "atlantic/good1": { "file": "atlantic-good1.mp3", "volume": 0.43 },
-  "atlantic/lose0": { "file": "atlantic-lose0.mp3", "volume": 0.42 },
-  "atlantic/lose1": { "file": "atlantic-lose1.mp3", "volume": 0.5 },
-  "atlantic/lose2": { "file": "atlantic-lose2.mp3", "volume": 0.51 },
-  "atlantic/lose3": { "file": "atlantic-lose3.mp3", "volume": 0.35 },
-  "atlantic/push0": { "file": "atlantic-push0.mp3", "volume": 0.51 },
-  "atlantic/push1": { "file": "atlantic-push1.mp3", "volume": 0.4 },
-  "atlantic/win0": { "file": "atlantic-win0.mp3", "volume": 0.61 },
-  "atlantic/win1": { "file": "atlantic-win1.mp3", "volume": 0.5 },
-  "atlantic/win2": { "file": "atlantic-win2.mp3", "volume": 0.54 },
-  "atlantic/win3": { "file": "atlantic-win3.mp3", "volume": 0.73 },
-  "biloxi/dumb0": { "file": "biloxi-dumb0.mp3", "volume": 0.58 },
-  "biloxi/dumb1": { "file": "biloxi-dumb1.mp3", "volume": 0.47 },
-  "biloxi/dumb2": { "file": "biloxi-dumb2.mp3", "volume": 0.6 },
-  "biloxi/dumb3": { "file": "biloxi-dumb3.mp3", "volume": 0.68 },
-  "biloxi/good0": { "file": "biloxi-good0.mp3", "volume": 0.52 },
-  "biloxi/good1": { "file": "biloxi-good1.mp3", "volume": 0.65 },
-  "biloxi/lose0": { "file": "biloxi-lose0.mp3", "volume": 0.55 },
-  "biloxi/lose1": { "file": "biloxi-lose1.mp3", "volume": 0.51 },
-  "biloxi/lose2": { "file": "biloxi-lose2.mp3", "volume": 0.58 },
-  "biloxi/lose3": { "file": "biloxi-lose3.mp3", "volume": 0.6 },
-  "biloxi/lose4": { "file": "biloxi-lose4.mp3", "volume": 0.51 },
-  "biloxi/push0": { "file": "biloxi-push0.mp3", "volume": 0.61 },
-  "biloxi/push1": { "file": "biloxi-push1.mp3", "volume": 0.52 },
-  "biloxi/win0": { "file": "biloxi-win0.mp3", "volume": 0.6 },
-  "biloxi/win1": { "file": "biloxi-win1.mp3", "volume": 0.55 },
-  "biloxi/win2": { "file": "biloxi-win2.mp3", "volume": 0.67 },
-  "biloxi/win3": { "file": "biloxi-win3.mp3", "volume": 0.59 },
-  "biloxi/win4": { "file": "biloxi-win4.mp3", "volume": 0.63 },
-  "london/dumb0": { "file": "london-dumb0.mp3", "volume": 0.85 },
-  "london/dumb1": { "file": "london-dumb1.mp3", "volume": 1 },
-  "london/dumb2": { "file": "london-dumb2.mp3", "volume": 0.89 },
-  "london/dumb3": { "file": "london-dumb3.mp3", "volume": 1 },
-  "london/good0": { "file": "london-good0.mp3", "volume": 1 },
-  "london/good1": { "file": "london-good1.mp3", "volume": 0.83 },
-  "london/lose0": { "file": "london-lose0.mp3", "volume": 1 },
-  "london/lose1": { "file": "london-lose1.mp3", "volume": 1 },
-  "london/lose2": { "file": "london-lose2.mp3", "volume": 1 },
-  "london/lose3": { "file": "london-lose3.mp3", "volume": 0.81 },
-  "london/lose4": { "file": "london-lose4.mp3", "volume": 1 },
-  "london/lose5": { "file": "london-lose5.mp3", "volume": 0.81 },
-  "london/push0": { "file": "london-push0.mp3", "volume": 0.88 },
-  "london/push1": { "file": "london-push1.mp3", "volume": 0.8 },
-  "london/win0": { "file": "london-win0.mp3", "volume": 0.56 },
-  "london/win1": { "file": "london-win1.mp3", "volume": 0.74 },
-  "london/win2": { "file": "london-win2.mp3", "volume": 1 },
-  "london/win3": { "file": "london-win3.mp3", "volume": 1 },
-  "london/win4": { "file": "london-win4.mp3", "volume": 1 },
-  "neworleans/dumb0": { "file": "neworleans-dumb0.mp3", "volume": 0.82 },
-  "neworleans/dumb1": { "file": "neworleans-dumb1.mp3", "volume": 0.73 },
-  "neworleans/dumb2": { "file": "neworleans-dumb2.mp3", "volume": 0.61 },
-  "neworleans/dumb3": { "file": "neworleans-dumb3.mp3", "volume": 0.79 },
-  "neworleans/dumb4": { "file": "neworleans-dumb4.mp3", "volume": 0.32 },
-  "neworleans/dumb5": { "file": "neworleans-dumb5.mp3", "volume": 0.72 },
-  "neworleans/good0": { "file": "neworleans-good0.mp3", "volume": 0.67 },
-  "neworleans/good1": { "file": "neworleans-good1.mp3", "volume": 0.77 },
-  "neworleans/lose0": { "file": "neworleans-lose0.mp3", "volume": 0.84 },
-  "neworleans/lose1": { "file": "neworleans-lose1.mp3", "volume": 0.58 },
-  "neworleans/lose2": { "file": "neworleans-lose2.mp3", "volume": 0.76 },
-  "neworleans/lose3": { "file": "neworleans-lose3.mp3", "volume": 0.84 },
-  "neworleans/lose4": { "file": "neworleans-lose4.mp3", "volume": 0.84 },
-  "neworleans/push0": { "file": "neworleans-push0.mp3", "volume": 0.73 },
-  "neworleans/push1": { "file": "neworleans-push1.mp3", "volume": 0.71 },
-  "neworleans/win0": { "file": "neworleans-win0.mp3", "volume": 0.47 },
-  "neworleans/win1": { "file": "neworleans-win1.mp3", "volume": 0.6 },
-  "neworleans/win2": { "file": "neworleans-win2.mp3", "volume": 0.79 },
-  "neworleans/win3": { "file": "neworleans-win3.mp3", "volume": 0.79 },
-  "vegas/dumb0": { "file": "vegas-dumb0.mp3", "volume": 0.56 },
-  "vegas/dumb1": { "file": "vegas-dumb1.mp3", "volume": 0.56 },
-  "vegas/dumb2": { "file": "vegas-dumb2.mp3", "volume": 0.67 },
-  "vegas/good0": { "file": "vegas-good0.mp3", "volume": 0.5 },
-  "vegas/good1": { "file": "vegas-good1.mp3", "volume": 0.5 },
-  "vegas/lose0": { "file": "vegas-lose0.mp3", "volume": 0.51 },
-  "vegas/lose1": { "file": "vegas-lose1.mp3", "volume": 0.79 },
-  "vegas/lose2": { "file": "vegas-lose2.mp3", "volume": 0.48 },
-  "vegas/push0": { "file": "vegas-push0.mp3", "volume": 0.55 },
-  "vegas/push1": { "file": "vegas-push1.mp3", "volume": 0.46 },
-  "vegas/win0": { "file": "vegas-win0.mp3", "volume": 0.66 },
-  "vegas/win1": { "file": "vegas-win1.mp3", "volume": 0.42 },
-  "vegas/win2": { "file": "vegas-win2.mp3", "volume": 0.47 },
-  "vegas/win3": { "file": "vegas-win3.mp3", "volume": 0.39 },
-  "westwest/dumb0": { "file": "westwest-dumb0.mp3", "volume": 0.37 },
-  "westwest/dumb1": { "file": "westwest-dumb1.mp3", "volume": 0.45 },
-  "westwest/dumb2": { "file": "westwest-dumb2.mp3", "volume": 0.55 },
-  "westwest/good0": { "file": "westwest-good0.mp3", "volume": 0.47 },
-  "westwest/good1": { "file": "westwest-good1.mp3", "volume": 0.4 },
-  "westwest/lose0": { "file": "westwest-lose0.mp3", "volume": 0.56 },
-  "westwest/lose1": { "file": "westwest-lose1.mp3", "volume": 0.5 },
-  "westwest/lose2": { "file": "westwest-lose2.mp3", "volume": 0.58 },
-  "westwest/lose3": { "file": "westwest-lose3.mp3", "volume": 0.65 },
-  "westwest/push0": { "file": "westwest-push0.mp3", "volume": 0.44 },
-  "westwest/push1": { "file": "westwest-push1.mp3", "volume": 0.41 },
-  "westwest/win0": { "file": "westwest-win0.mp3", "volume": 0.44 },
-  "westwest/win1": { "file": "westwest-win1.mp3", "volume": 0.54 },
-  "westwest/win2": { "file": "westwest-win2.mp3", "volume": 0.49 },
-  "westwest/win3": { "file": "westwest-win3.mp3", "volume": 0.52 },
-  "macau/win0": { "file": "macau-win0.mp3", "volume": 0.65 },
-  "macau/win1": { "file": "macau-win1.mp3", "volume": 0.86 },
-  "macau/win2": { "file": "macau-win2.mp3", "volume": 0.64 },
-  "macau/win3": { "file": "macau-win3.mp3", "volume": 0.82 },
-  "macau/lose0": { "file": "macau-lose0.mp3", "volume": 0.91 },
-  "macau/lose1": { "file": "macau-lose1.mp3", "volume": 0.97 },
-  "macau/lose2": { "file": "macau-lose2.mp3", "volume": 0.56 },
-  "macau/lose3": { "file": "macau-lose3.mp3", "volume": 0.93 },
-  "macau/dumb0": { "file": "macau-dumb0.mp3", "volume": 0.52 },
-  "macau/dumb1": { "file": "macau-dumb1.mp3", "volume": 0.72 },
-  "macau/dumb2": { "file": "macau-dumb2.mp3", "volume": 0.76 },
-  "macau/dumb3": { "file": "macau-dumb3.mp3", "volume": 0.54 },
-  "macau/good0": { "file": "macau-good0.mp3", "volume": 0.6 },
-  "macau/good1": { "file": "macau-good1.mp3", "volume": 0.76 },
-  "macau/push0": { "file": "macau-push0.mp3", "volume": 0.89 },
-  "macau/push1": { "file": "macau-push1.mp3", "volume": 0.78 },
-  "montecarlo/win0": { "file": "montecarlo-win0.mp3", "volume": 0.52 },
-  "montecarlo/win1": { "file": "montecarlo-win1.mp3", "volume": 0.75 },
-  "montecarlo/win2": { "file": "montecarlo-win2.mp3", "volume": 0.65 },
-  "montecarlo/lose0": { "file": "montecarlo-lose0.mp3", "volume": 0.8 },
-  "montecarlo/lose1": { "file": "montecarlo-lose1.mp3", "volume": 0.72 },
-  "montecarlo/lose2": { "file": "montecarlo-lose2.mp3", "volume": 0.66 },
-  "montecarlo/dumb0": { "file": "montecarlo-dumb0.mp3", "volume": 0.65 },
-  "montecarlo/dumb1": { "file": "montecarlo-dumb1.mp3", "volume": 0.55 },
-  "montecarlo/dumb2": { "file": "montecarlo-dumb2.mp3", "volume": 0.78 },
-  "montecarlo/good0": { "file": "montecarlo-good0.mp3", "volume": 0.76 },
-  "montecarlo/good1": { "file": "montecarlo-good1.mp3", "volume": 0.79 },
-  "montecarlo/push0": { "file": "montecarlo-push0.mp3", "volume": 0.74 },
-  "montecarlo/push1": { "file": "montecarlo-push1.mp3", "volume": 0.75 },
-  "singapore/win0": { "file": "singapore-win0.mp3", "volume": 1 },
-  "singapore/win1": { "file": "singapore-win1.mp3", "volume": 0.78 },
-  "singapore/win2": { "file": "singapore-win2.mp3", "volume": 0.82 },
-  "singapore/win3": { "file": "singapore-win3.mp3", "volume": 1 },
-  "singapore/lose0": { "file": "singapore-lose0.mp3", "volume": 1 },
-  "singapore/lose1": { "file": "singapore-lose1.mp3", "volume": 1 },
-  "singapore/lose2": { "file": "singapore-lose2.mp3", "volume": 0.93 },
-  "singapore/lose3": { "file": "singapore-lose3.mp3", "volume": 1 },
-  "singapore/dumb0": { "file": "singapore-dumb0.mp3", "volume": 1 },
-  "singapore/dumb1": { "file": "singapore-dumb1.mp3", "volume": 0.95 },
-  "singapore/dumb2": { "file": "singapore-dumb2.mp3", "volume": 1 },
-  "singapore/dumb3": { "file": "singapore-dumb3.mp3", "volume": 1 },
-  "singapore/good0": { "file": "singapore-good0.mp3", "volume": 1 },
-  "singapore/good1": { "file": "singapore-good1.mp3", "volume": 1 },
-  "singapore/push0": { "file": "singapore-push0.mp3", "volume": 1 },
-  "singapore/push1": { "file": "singapore-push1.mp3", "volume": 1 }
+  "atlantic/dumb0": {
+    "file": "atlantic-dumb0.mp3",
+    "volume": 0.44
+  },
+  "atlantic/dumb1": {
+    "file": "atlantic-dumb1.mp3",
+    "volume": 0.65
+  },
+  "atlantic/dumb2": {
+    "file": "atlantic-dumb2.mp3",
+    "volume": 0.6
+  },
+  "atlantic/dumb3": {
+    "file": "atlantic-dumb3.mp3",
+    "volume": 0.46
+  },
+  "atlantic/good0": {
+    "file": "atlantic-good0.mp3",
+    "volume": 0.5
+  },
+  "atlantic/good1": {
+    "file": "atlantic-good1.mp3",
+    "volume": 0.43
+  },
+  "atlantic/lose0": {
+    "file": "atlantic-lose0.mp3",
+    "volume": 0.42
+  },
+  "atlantic/lose1": {
+    "file": "atlantic-lose1.mp3",
+    "volume": 0.5
+  },
+  "atlantic/lose2": {
+    "file": "atlantic-lose2.mp3",
+    "volume": 0.51
+  },
+  "atlantic/lose3": {
+    "file": "atlantic-lose3.mp3",
+    "volume": 0.35
+  },
+  "atlantic/push0": {
+    "file": "atlantic-push0.mp3",
+    "volume": 0.51
+  },
+  "atlantic/push1": {
+    "file": "atlantic-push1.mp3",
+    "volume": 0.4
+  },
+  "atlantic/win0": {
+    "file": "atlantic-win0.mp3",
+    "volume": 0.61
+  },
+  "atlantic/win1": {
+    "file": "atlantic-win1.mp3",
+    "volume": 0.5
+  },
+  "atlantic/win2": {
+    "file": "atlantic-win2.mp3",
+    "volume": 0.54
+  },
+  "atlantic/win3": {
+    "file": "atlantic-win3.mp3",
+    "volume": 0.73
+  },
+  "biloxi/dumb0": {
+    "file": "biloxi-dumb0.mp3",
+    "volume": 0.58
+  },
+  "biloxi/dumb1": {
+    "file": "biloxi-dumb1.mp3",
+    "volume": 0.47
+  },
+  "biloxi/dumb2": {
+    "file": "biloxi-dumb2.mp3",
+    "volume": 0.6
+  },
+  "biloxi/dumb3": {
+    "file": "biloxi-dumb3.mp3",
+    "volume": 0.68
+  },
+  "biloxi/good0": {
+    "file": "biloxi-good0.mp3",
+    "volume": 0.52
+  },
+  "biloxi/good1": {
+    "file": "biloxi-good1.mp3",
+    "volume": 0.65
+  },
+  "biloxi/lose0": {
+    "file": "biloxi-lose0.mp3",
+    "volume": 0.55
+  },
+  "biloxi/lose1": {
+    "file": "biloxi-lose1.mp3",
+    "volume": 0.51
+  },
+  "biloxi/lose2": {
+    "file": "biloxi-lose2.mp3",
+    "volume": 0.58
+  },
+  "biloxi/lose3": {
+    "file": "biloxi-lose3.mp3",
+    "volume": 0.6
+  },
+  "biloxi/lose4": {
+    "file": "biloxi-lose4.mp3",
+    "volume": 0.51
+  },
+  "biloxi/push0": {
+    "file": "biloxi-push0.mp3",
+    "volume": 0.61
+  },
+  "biloxi/push1": {
+    "file": "biloxi-push1.mp3",
+    "volume": 0.52
+  },
+  "biloxi/win0": {
+    "file": "biloxi-win0.mp3",
+    "volume": 0.6
+  },
+  "biloxi/win1": {
+    "file": "biloxi-win1.mp3",
+    "volume": 0.55
+  },
+  "biloxi/win2": {
+    "file": "biloxi-win2.mp3",
+    "volume": 0.67
+  },
+  "biloxi/win3": {
+    "file": "biloxi-win3.mp3",
+    "volume": 0.59
+  },
+  "biloxi/win4": {
+    "file": "biloxi-win4.mp3",
+    "volume": 0.63
+  },
+  "london/dumb0": {
+    "file": "london-dumb0.mp3",
+    "volume": 0.85
+  },
+  "london/dumb1": {
+    "file": "london-dumb1.mp3",
+    "volume": 1
+  },
+  "london/dumb2": {
+    "file": "london-dumb2.mp3",
+    "volume": 0.89
+  },
+  "london/dumb3": {
+    "file": "london-dumb3.mp3",
+    "volume": 1
+  },
+  "london/good0": {
+    "file": "london-good0.mp3",
+    "volume": 1
+  },
+  "london/good1": {
+    "file": "london-good1.mp3",
+    "volume": 0.83
+  },
+  "london/lose0": {
+    "file": "london-lose0.mp3",
+    "volume": 1
+  },
+  "london/lose1": {
+    "file": "london-lose1.mp3",
+    "volume": 1
+  },
+  "london/lose2": {
+    "file": "london-lose2.mp3",
+    "volume": 1
+  },
+  "london/lose3": {
+    "file": "london-lose3.mp3",
+    "volume": 0.81
+  },
+  "london/lose4": {
+    "file": "london-lose4.mp3",
+    "volume": 1
+  },
+  "london/lose5": {
+    "file": "london-lose5.mp3",
+    "volume": 0.81
+  },
+  "london/push0": {
+    "file": "london-push0.mp3",
+    "volume": 0.88
+  },
+  "london/push1": {
+    "file": "london-push1.mp3",
+    "volume": 0.8
+  },
+  "london/win0": {
+    "file": "london-win0.mp3",
+    "volume": 0.56
+  },
+  "london/win1": {
+    "file": "london-win1.mp3",
+    "volume": 0.74
+  },
+  "london/win2": {
+    "file": "london-win2.mp3",
+    "volume": 1
+  },
+  "london/win3": {
+    "file": "london-win3.mp3",
+    "volume": 1
+  },
+  "london/win4": {
+    "file": "london-win4.mp3",
+    "volume": 1
+  },
+  "neworleans/dumb0": {
+    "file": "neworleans-dumb0.mp3",
+    "volume": 0.82
+  },
+  "neworleans/dumb1": {
+    "file": "neworleans-dumb1.mp3",
+    "volume": 0.73
+  },
+  "neworleans/dumb2": {
+    "file": "neworleans-dumb2.mp3",
+    "volume": 0.61
+  },
+  "neworleans/dumb3": {
+    "file": "neworleans-dumb3.mp3",
+    "volume": 0.79
+  },
+  "neworleans/dumb4": {
+    "file": "neworleans-dumb4.mp3",
+    "volume": 0.32
+  },
+  "neworleans/dumb5": {
+    "file": "neworleans-dumb5.mp3",
+    "volume": 0.72
+  },
+  "neworleans/good0": {
+    "file": "neworleans-good0.mp3",
+    "volume": 0.67
+  },
+  "neworleans/good1": {
+    "file": "neworleans-good1.mp3",
+    "volume": 0.77
+  },
+  "neworleans/lose0": {
+    "file": "neworleans-lose0.mp3",
+    "volume": 0.84
+  },
+  "neworleans/lose1": {
+    "file": "neworleans-lose1.mp3",
+    "volume": 0.58
+  },
+  "neworleans/lose2": {
+    "file": "neworleans-lose2.mp3",
+    "volume": 0.76
+  },
+  "neworleans/lose3": {
+    "file": "neworleans-lose3.mp3",
+    "volume": 0.84
+  },
+  "neworleans/lose4": {
+    "file": "neworleans-lose4.mp3",
+    "volume": 0.84
+  },
+  "neworleans/push0": {
+    "file": "neworleans-push0.mp3",
+    "volume": 0.73
+  },
+  "neworleans/push1": {
+    "file": "neworleans-push1.mp3",
+    "volume": 0.71
+  },
+  "neworleans/win0": {
+    "file": "neworleans-win0.mp3",
+    "volume": 0.47
+  },
+  "neworleans/win1": {
+    "file": "neworleans-win1.mp3",
+    "volume": 0.6
+  },
+  "neworleans/win2": {
+    "file": "neworleans-win2.mp3",
+    "volume": 0.79
+  },
+  "neworleans/win3": {
+    "file": "neworleans-win3.mp3",
+    "volume": 0.79
+  },
+  "vegas/dumb0": {
+    "file": "vegas-dumb0.mp3",
+    "volume": 0.56
+  },
+  "vegas/dumb1": {
+    "file": "vegas-dumb1.mp3",
+    "volume": 0.56
+  },
+  "vegas/dumb2": {
+    "file": "vegas-dumb2.mp3",
+    "volume": 0.67
+  },
+  "vegas/good0": {
+    "file": "vegas-good0.mp3",
+    "volume": 0.5
+  },
+  "vegas/good1": {
+    "file": "vegas-good1.mp3",
+    "volume": 0.5
+  },
+  "vegas/lose0": {
+    "file": "vegas-lose0.mp3",
+    "volume": 0.51
+  },
+  "vegas/lose1": {
+    "file": "vegas-lose1.mp3",
+    "volume": 0.79
+  },
+  "vegas/lose2": {
+    "file": "vegas-lose2.mp3",
+    "volume": 0.48
+  },
+  "vegas/push0": {
+    "file": "vegas-push0.mp3",
+    "volume": 0.55
+  },
+  "vegas/push1": {
+    "file": "vegas-push1.mp3",
+    "volume": 0.46
+  },
+  "vegas/win0": {
+    "file": "vegas-win0.mp3",
+    "volume": 0.66
+  },
+  "vegas/win1": {
+    "file": "vegas-win1.mp3",
+    "volume": 0.42
+  },
+  "vegas/win2": {
+    "file": "vegas-win2.mp3",
+    "volume": 0.47
+  },
+  "vegas/win3": {
+    "file": "vegas-win3.mp3",
+    "volume": 0.39
+  },
+  "westwest/dumb0": {
+    "file": "westwest-dumb0.mp3",
+    "volume": 0.37
+  },
+  "westwest/dumb1": {
+    "file": "westwest-dumb1.mp3",
+    "volume": 0.45
+  },
+  "westwest/dumb2": {
+    "file": "westwest-dumb2.mp3",
+    "volume": 0.55
+  },
+  "westwest/good0": {
+    "file": "westwest-good0.mp3",
+    "volume": 0.47
+  },
+  "westwest/good1": {
+    "file": "westwest-good1.mp3",
+    "volume": 0.4
+  },
+  "westwest/lose0": {
+    "file": "westwest-lose0.mp3",
+    "volume": 0.56
+  },
+  "westwest/lose1": {
+    "file": "westwest-lose1.mp3",
+    "volume": 0.5
+  },
+  "westwest/lose2": {
+    "file": "westwest-lose2.mp3",
+    "volume": 0.58
+  },
+  "westwest/lose3": {
+    "file": "westwest-lose3.mp3",
+    "volume": 0.65
+  },
+  "westwest/push0": {
+    "file": "westwest-push0.mp3",
+    "volume": 0.44
+  },
+  "westwest/push1": {
+    "file": "westwest-push1.mp3",
+    "volume": 0.41
+  },
+  "westwest/win0": {
+    "file": "westwest-win0.mp3",
+    "volume": 0.44
+  },
+  "westwest/win1": {
+    "file": "westwest-win1.mp3",
+    "volume": 0.54
+  },
+  "westwest/win2": {
+    "file": "westwest-win2.mp3",
+    "volume": 0.49
+  },
+  "westwest/win3": {
+    "file": "westwest-win3.mp3",
+    "volume": 0.52
+  },
+  "macau/win0": {
+    "file": "macau-win0.mp3",
+    "volume": 0.65
+  },
+  "macau/win1": {
+    "file": "macau-win1.mp3",
+    "volume": 0.86
+  },
+  "macau/win2": {
+    "file": "macau-win2.mp3",
+    "volume": 0.64
+  },
+  "macau/win3": {
+    "file": "macau-win3.mp3",
+    "volume": 0.82
+  },
+  "macau/lose0": {
+    "file": "macau-lose0.mp3",
+    "volume": 0.91
+  },
+  "macau/lose1": {
+    "file": "macau-lose1.mp3",
+    "volume": 0.97
+  },
+  "macau/lose2": {
+    "file": "macau-lose2.mp3",
+    "volume": 0.56
+  },
+  "macau/lose3": {
+    "file": "macau-lose3.mp3",
+    "volume": 0.93
+  },
+  "macau/dumb0": {
+    "file": "macau-dumb0.mp3",
+    "volume": 0.52
+  },
+  "macau/dumb1": {
+    "file": "macau-dumb1.mp3",
+    "volume": 0.72
+  },
+  "macau/dumb2": {
+    "file": "macau-dumb2.mp3",
+    "volume": 0.76
+  },
+  "macau/dumb3": {
+    "file": "macau-dumb3.mp3",
+    "volume": 0.54
+  },
+  "macau/good0": {
+    "file": "macau-good0.mp3",
+    "volume": 0.6
+  },
+  "macau/good1": {
+    "file": "macau-good1.mp3",
+    "volume": 0.76
+  },
+  "macau/push0": {
+    "file": "macau-push0.mp3",
+    "volume": 0.89
+  },
+  "macau/push1": {
+    "file": "macau-push1.mp3",
+    "volume": 0.78
+  },
+  "montecarlo/win0": {
+    "file": "montecarlo-win0.mp3",
+    "volume": 0.52
+  },
+  "montecarlo/win1": {
+    "file": "montecarlo-win1.mp3",
+    "volume": 0.75
+  },
+  "montecarlo/win2": {
+    "file": "montecarlo-win2.mp3",
+    "volume": 0.65
+  },
+  "montecarlo/lose0": {
+    "file": "montecarlo-lose0.mp3",
+    "volume": 0.8
+  },
+  "montecarlo/lose1": {
+    "file": "montecarlo-lose1.mp3",
+    "volume": 0.72
+  },
+  "montecarlo/lose2": {
+    "file": "montecarlo-lose2.mp3",
+    "volume": 0.66
+  },
+  "montecarlo/dumb0": {
+    "file": "montecarlo-dumb0.mp3",
+    "volume": 0.65
+  },
+  "montecarlo/dumb1": {
+    "file": "montecarlo-dumb1.mp3",
+    "volume": 0.55
+  },
+  "montecarlo/dumb2": {
+    "file": "montecarlo-dumb2.mp3",
+    "volume": 0.78
+  },
+  "montecarlo/good0": {
+    "file": "montecarlo-good0.mp3",
+    "volume": 0.76
+  },
+  "montecarlo/good1": {
+    "file": "montecarlo-good1.mp3",
+    "volume": 0.79
+  },
+  "montecarlo/push0": {
+    "file": "montecarlo-push0.mp3",
+    "volume": 0.74
+  },
+  "montecarlo/push1": {
+    "file": "montecarlo-push1.mp3",
+    "volume": 0.75
+  },
+  "singapore/win0": {
+    "file": "singapore-win0.mp3",
+    "volume": 1
+  },
+  "singapore/win1": {
+    "file": "singapore-win1.mp3",
+    "volume": 0.78
+  },
+  "singapore/win2": {
+    "file": "singapore-win2.mp3",
+    "volume": 0.82
+  },
+  "singapore/win3": {
+    "file": "singapore-win3.mp3",
+    "volume": 1
+  },
+  "singapore/lose0": {
+    "file": "singapore-lose0.mp3",
+    "volume": 1
+  },
+  "singapore/lose1": {
+    "file": "singapore-lose1.mp3",
+    "volume": 1
+  },
+  "singapore/lose2": {
+    "file": "singapore-lose2.mp3",
+    "volume": 0.93
+  },
+  "singapore/lose3": {
+    "file": "singapore-lose3.mp3",
+    "volume": 1
+  },
+  "singapore/dumb0": {
+    "file": "singapore-dumb0.mp3",
+    "volume": 1
+  },
+  "singapore/dumb1": {
+    "file": "singapore-dumb1.mp3",
+    "volume": 0.95
+  },
+  "singapore/dumb2": {
+    "file": "singapore-dumb2.mp3",
+    "volume": 1
+  },
+  "singapore/dumb3": {
+    "file": "singapore-dumb3.mp3",
+    "volume": 1
+  },
+  "singapore/good0": {
+    "file": "singapore-good0.mp3",
+    "volume": 1
+  },
+  "singapore/good1": {
+    "file": "singapore-good1.mp3",
+    "volume": 1
+  },
+  "singapore/push0": {
+    "file": "singapore-push0.mp3",
+    "volume": 1
+  },
+  "singapore/push1": {
+    "file": "singapore-push1.mp3",
+    "volume": 1
+  },
+  "atlantic/dumb4": {
+    "file": "atlantic-dumb4.mp3",
+    "volume": 0.65
+  },
+  "atlantic/dumb5": {
+    "file": "atlantic-dumb5.mp3",
+    "volume": 0.35
+  },
+  "atlantic/dumb6": {
+    "file": "atlantic-dumb6.mp3",
+    "volume": 0.38
+  },
+  "atlantic/dumb7": {
+    "file": "atlantic-dumb7.mp3",
+    "volume": 0.39
+  },
+  "atlantic/dumb8": {
+    "file": "atlantic-dumb8.mp3",
+    "volume": 0.58
+  },
+  "atlantic/dumb9": {
+    "file": "atlantic-dumb9.mp3",
+    "volume": 0.4
+  },
+  "atlantic/good2": {
+    "file": "atlantic-good2.mp3",
+    "volume": 0.52
+  },
+  "atlantic/good3": {
+    "file": "atlantic-good3.mp3",
+    "volume": 0.48
+  },
+  "atlantic/good4": {
+    "file": "atlantic-good4.mp3",
+    "volume": 0.5
+  },
+  "atlantic/good5": {
+    "file": "atlantic-good5.mp3",
+    "volume": 0.54
+  },
+  "atlantic/good6": {
+    "file": "atlantic-good6.mp3",
+    "volume": 0.57
+  },
+  "atlantic/good7": {
+    "file": "atlantic-good7.mp3",
+    "volume": 0.43
+  },
+  "atlantic/good8": {
+    "file": "atlantic-good8.mp3",
+    "volume": 0.46
+  },
+  "atlantic/good9": {
+    "file": "atlantic-good9.mp3",
+    "volume": 0.68
+  },
+  "atlantic/lose4": {
+    "file": "atlantic-lose4.mp3",
+    "volume": 0.34
+  },
+  "atlantic/lose5": {
+    "file": "atlantic-lose5.mp3",
+    "volume": 0.72
+  },
+  "atlantic/lose6": {
+    "file": "atlantic-lose6.mp3",
+    "volume": 0.5
+  },
+  "atlantic/lose7": {
+    "file": "atlantic-lose7.mp3",
+    "volume": 0.52
+  },
+  "atlantic/lose8": {
+    "file": "atlantic-lose8.mp3",
+    "volume": 0.38
+  },
+  "atlantic/lose9": {
+    "file": "atlantic-lose9.mp3",
+    "volume": 0.32
+  },
+  "atlantic/push2": {
+    "file": "atlantic-push2.mp3",
+    "volume": 0.64
+  },
+  "atlantic/push3": {
+    "file": "atlantic-push3.mp3",
+    "volume": 0.8
+  },
+  "atlantic/push4": {
+    "file": "atlantic-push4.mp3",
+    "volume": 0.44
+  },
+  "atlantic/push5": {
+    "file": "atlantic-push5.mp3",
+    "volume": 1
+  },
+  "atlantic/push6": {
+    "file": "atlantic-push6.mp3",
+    "volume": 0.35
+  },
+  "atlantic/push7": {
+    "file": "atlantic-push7.mp3",
+    "volume": 0.52
+  },
+  "atlantic/push8": {
+    "file": "atlantic-push8.mp3",
+    "volume": 0.47
+  },
+  "atlantic/push9": {
+    "file": "atlantic-push9.mp3",
+    "volume": 0.4
+  },
+  "atlantic/win4": {
+    "file": "atlantic-win4.mp3",
+    "volume": 0.32
+  },
+  "atlantic/win5": {
+    "file": "atlantic-win5.mp3",
+    "volume": 0.41
+  },
+  "atlantic/win6": {
+    "file": "atlantic-win6.mp3",
+    "volume": 0.35
+  },
+  "atlantic/win7": {
+    "file": "atlantic-win7.mp3",
+    "volume": 0.63
+  },
+  "atlantic/win8": {
+    "file": "atlantic-win8.mp3",
+    "volume": 0.31
+  },
+  "atlantic/win9": {
+    "file": "atlantic-win9.mp3",
+    "volume": 0.37
+  },
+  "biloxi/dumb4": {
+    "file": "biloxi-dumb4.mp3",
+    "volume": 0.7
+  },
+  "biloxi/dumb5": {
+    "file": "biloxi-dumb5.mp3",
+    "volume": 0.55
+  },
+  "biloxi/dumb6": {
+    "file": "biloxi-dumb6.mp3",
+    "volume": 0.59
+  },
+  "biloxi/dumb7": {
+    "file": "biloxi-dumb7.mp3",
+    "volume": 0.52
+  },
+  "biloxi/dumb8": {
+    "file": "biloxi-dumb8.mp3",
+    "volume": 0.61
+  },
+  "biloxi/dumb9": {
+    "file": "biloxi-dumb9.mp3",
+    "volume": 0.56
+  },
+  "biloxi/good2": {
+    "file": "biloxi-good2.mp3",
+    "volume": 0.5
+  },
+  "biloxi/good3": {
+    "file": "biloxi-good3.mp3",
+    "volume": 0.47
+  },
+  "biloxi/good4": {
+    "file": "biloxi-good4.mp3",
+    "volume": 0.65
+  },
+  "biloxi/good5": {
+    "file": "biloxi-good5.mp3",
+    "volume": 0.61
+  },
+  "biloxi/good6": {
+    "file": "biloxi-good6.mp3",
+    "volume": 0.55
+  },
+  "biloxi/good7": {
+    "file": "biloxi-good7.mp3",
+    "volume": 0.51
+  },
+  "biloxi/good8": {
+    "file": "biloxi-good8.mp3",
+    "volume": 0.64
+  },
+  "biloxi/good9": {
+    "file": "biloxi-good9.mp3",
+    "volume": 0.66
+  },
+  "biloxi/lose5": {
+    "file": "biloxi-lose5.mp3",
+    "volume": 0.51
+  },
+  "biloxi/lose6": {
+    "file": "biloxi-lose6.mp3",
+    "volume": 0.5
+  },
+  "biloxi/lose7": {
+    "file": "biloxi-lose7.mp3",
+    "volume": 0.58
+  },
+  "biloxi/lose8": {
+    "file": "biloxi-lose8.mp3",
+    "volume": 0.6
+  },
+  "biloxi/lose9": {
+    "file": "biloxi-lose9.mp3",
+    "volume": 0.45
+  },
+  "biloxi/push2": {
+    "file": "biloxi-push2.mp3",
+    "volume": 0.56
+  },
+  "biloxi/push3": {
+    "file": "biloxi-push3.mp3",
+    "volume": 0.52
+  },
+  "biloxi/push4": {
+    "file": "biloxi-push4.mp3",
+    "volume": 0.45
+  },
+  "biloxi/push5": {
+    "file": "biloxi-push5.mp3",
+    "volume": 0.69
+  },
+  "biloxi/push6": {
+    "file": "biloxi-push6.mp3",
+    "volume": 0.51
+  },
+  "biloxi/push7": {
+    "file": "biloxi-push7.mp3",
+    "volume": 0.44
+  },
+  "biloxi/push8": {
+    "file": "biloxi-push8.mp3",
+    "volume": 0.6
+  },
+  "biloxi/push9": {
+    "file": "biloxi-push9.mp3",
+    "volume": 0.51
+  },
+  "biloxi/win5": {
+    "file": "biloxi-win5.mp3",
+    "volume": 0.54
+  },
+  "biloxi/win6": {
+    "file": "biloxi-win6.mp3",
+    "volume": 0.62
+  },
+  "biloxi/win7": {
+    "file": "biloxi-win7.mp3",
+    "volume": 0.45
+  },
+  "biloxi/win8": {
+    "file": "biloxi-win8.mp3",
+    "volume": 0.46
+  },
+  "biloxi/win9": {
+    "file": "biloxi-win9.mp3",
+    "volume": 0.51
+  },
+  "london/dumb4": {
+    "file": "london-dumb4.mp3",
+    "volume": 0.86
+  },
+  "london/dumb5": {
+    "file": "london-dumb5.mp3",
+    "volume": 1
+  },
+  "london/dumb6": {
+    "file": "london-dumb6.mp3",
+    "volume": 0.97
+  },
+  "london/dumb7": {
+    "file": "london-dumb7.mp3",
+    "volume": 1
+  },
+  "london/dumb8": {
+    "file": "london-dumb8.mp3",
+    "volume": 1
+  },
+  "london/dumb9": {
+    "file": "london-dumb9.mp3",
+    "volume": 1
+  },
+  "london/good2": {
+    "file": "london-good2.mp3",
+    "volume": 0.78
+  },
+  "london/good3": {
+    "file": "london-good3.mp3",
+    "volume": 1
+  },
+  "london/good4": {
+    "file": "london-good4.mp3",
+    "volume": 1
+  },
+  "london/good5": {
+    "file": "london-good5.mp3",
+    "volume": 1
+  },
+  "london/good6": {
+    "file": "london-good6.mp3",
+    "volume": 0.72
+  },
+  "london/good7": {
+    "file": "london-good7.mp3",
+    "volume": 0.92
+  },
+  "london/good8": {
+    "file": "london-good8.mp3",
+    "volume": 1
+  },
+  "london/good9": {
+    "file": "london-good9.mp3",
+    "volume": 1
+  },
+  "london/lose6": {
+    "file": "london-lose6.mp3",
+    "volume": 1
+  },
+  "london/lose7": {
+    "file": "london-lose7.mp3",
+    "volume": 1
+  },
+  "london/lose8": {
+    "file": "london-lose8.mp3",
+    "volume": 0.82
+  },
+  "london/lose9": {
+    "file": "london-lose9.mp3",
+    "volume": 0.71
+  },
+  "london/push2": {
+    "file": "london-push2.mp3",
+    "volume": 0.74
+  },
+  "london/push3": {
+    "file": "london-push3.mp3",
+    "volume": 0.98
+  },
+  "london/push4": {
+    "file": "london-push4.mp3",
+    "volume": 1
+  },
+  "london/push5": {
+    "file": "london-push5.mp3",
+    "volume": 0.92
+  },
+  "london/push6": {
+    "file": "london-push6.mp3",
+    "volume": 0.92
+  },
+  "london/push7": {
+    "file": "london-push7.mp3",
+    "volume": 0.93
+  },
+  "london/push8": {
+    "file": "london-push8.mp3",
+    "volume": 1
+  },
+  "london/push9": {
+    "file": "london-push9.mp3",
+    "volume": 1
+  },
+  "london/win5": {
+    "file": "london-win5.mp3",
+    "volume": 0.92
+  },
+  "london/win6": {
+    "file": "london-win6.mp3",
+    "volume": 0.84
+  },
+  "london/win7": {
+    "file": "london-win7.mp3",
+    "volume": 1
+  },
+  "london/win8": {
+    "file": "london-win8.mp3",
+    "volume": 0.92
+  },
+  "london/win9": {
+    "file": "london-win9.mp3",
+    "volume": 0.81
+  },
+  "macau/dumb4": {
+    "file": "macau-dumb4.mp3",
+    "volume": 0.79
+  },
+  "macau/dumb5": {
+    "file": "macau-dumb5.mp3",
+    "volume": 0.62
+  },
+  "macau/dumb6": {
+    "file": "macau-dumb6.mp3",
+    "volume": 0.59
+  },
+  "macau/dumb7": {
+    "file": "macau-dumb7.mp3",
+    "volume": 0.66
+  },
+  "macau/dumb8": {
+    "file": "macau-dumb8.mp3",
+    "volume": 0.6
+  },
+  "macau/dumb9": {
+    "file": "macau-dumb9.mp3",
+    "volume": 0.73
+  },
+  "macau/good2": {
+    "file": "macau-good2.mp3",
+    "volume": 0.72
+  },
+  "macau/good3": {
+    "file": "macau-good3.mp3",
+    "volume": 0.88
+  },
+  "macau/good4": {
+    "file": "macau-good4.mp3",
+    "volume": 0.58
+  },
+  "macau/good5": {
+    "file": "macau-good5.mp3",
+    "volume": 0.82
+  },
+  "macau/good6": {
+    "file": "macau-good6.mp3",
+    "volume": 0.68
+  },
+  "macau/good7": {
+    "file": "macau-good7.mp3",
+    "volume": 0.86
+  },
+  "macau/good8": {
+    "file": "macau-good8.mp3",
+    "volume": 0.84
+  },
+  "macau/good9": {
+    "file": "macau-good9.mp3",
+    "volume": 0.79
+  },
+  "macau/lose4": {
+    "file": "macau-lose4.mp3",
+    "volume": 0.8
+  },
+  "macau/lose5": {
+    "file": "macau-lose5.mp3",
+    "volume": 0.74
+  },
+  "macau/lose6": {
+    "file": "macau-lose6.mp3",
+    "volume": 0.72
+  },
+  "macau/lose7": {
+    "file": "macau-lose7.mp3",
+    "volume": 0.63
+  },
+  "macau/lose8": {
+    "file": "macau-lose8.mp3",
+    "volume": 0.72
+  },
+  "macau/lose9": {
+    "file": "macau-lose9.mp3",
+    "volume": 0.83
+  },
+  "macau/push2": {
+    "file": "macau-push2.mp3",
+    "volume": 0.6
+  },
+  "macau/push3": {
+    "file": "macau-push3.mp3",
+    "volume": 0.85
+  },
+  "macau/push4": {
+    "file": "macau-push4.mp3",
+    "volume": 0.84
+  },
+  "macau/push5": {
+    "file": "macau-push5.mp3",
+    "volume": 0.6
+  },
+  "macau/push6": {
+    "file": "macau-push6.mp3",
+    "volume": 0.84
+  },
+  "macau/push7": {
+    "file": "macau-push7.mp3",
+    "volume": 0.89
+  },
+  "macau/push8": {
+    "file": "macau-push8.mp3",
+    "volume": 0.53
+  },
+  "macau/push9": {
+    "file": "macau-push9.mp3",
+    "volume": 0.79
+  },
+  "macau/win4": {
+    "file": "macau-win4.mp3",
+    "volume": 0.66
+  },
+  "macau/win5": {
+    "file": "macau-win5.mp3",
+    "volume": 0.68
+  },
+  "macau/win6": {
+    "file": "macau-win6.mp3",
+    "volume": 0.56
+  },
+  "macau/win7": {
+    "file": "macau-win7.mp3",
+    "volume": 0.6
+  },
+  "macau/win8": {
+    "file": "macau-win8.mp3",
+    "volume": 1
+  },
+  "macau/win9": {
+    "file": "macau-win9.mp3",
+    "volume": 0.66
+  },
+  "montecarlo/dumb3": {
+    "file": "montecarlo-dumb3.mp3",
+    "volume": 0.72
+  },
+  "montecarlo/dumb4": {
+    "file": "montecarlo-dumb4.mp3",
+    "volume": 0.69
+  },
+  "montecarlo/dumb5": {
+    "file": "montecarlo-dumb5.mp3",
+    "volume": 0.77
+  },
+  "montecarlo/dumb6": {
+    "file": "montecarlo-dumb6.mp3",
+    "volume": 0.69
+  },
+  "montecarlo/dumb7": {
+    "file": "montecarlo-dumb7.mp3",
+    "volume": 0.69
+  },
+  "montecarlo/dumb8": {
+    "file": "montecarlo-dumb8.mp3",
+    "volume": 0.67
+  },
+  "montecarlo/dumb9": {
+    "file": "montecarlo-dumb9.mp3",
+    "volume": 0.87
+  },
+  "montecarlo/good2": {
+    "file": "montecarlo-good2.mp3",
+    "volume": 0.72
+  },
+  "montecarlo/good3": {
+    "file": "montecarlo-good3.mp3",
+    "volume": 0.72
+  },
+  "montecarlo/good4": {
+    "file": "montecarlo-good4.mp3",
+    "volume": 0.81
+  },
+  "montecarlo/good5": {
+    "file": "montecarlo-good5.mp3",
+    "volume": 0.76
+  },
+  "montecarlo/good6": {
+    "file": "montecarlo-good6.mp3",
+    "volume": 1
+  },
+  "montecarlo/good7": {
+    "file": "montecarlo-good7.mp3",
+    "volume": 0.62
+  },
+  "montecarlo/good8": {
+    "file": "montecarlo-good8.mp3",
+    "volume": 0.69
+  },
+  "montecarlo/good9": {
+    "file": "montecarlo-good9.mp3",
+    "volume": 0.71
+  },
+  "montecarlo/lose3": {
+    "file": "montecarlo-lose3.mp3",
+    "volume": 0.77
+  },
+  "montecarlo/lose4": {
+    "file": "montecarlo-lose4.mp3",
+    "volume": 0.79
+  },
+  "montecarlo/lose5": {
+    "file": "montecarlo-lose5.mp3",
+    "volume": 0.76
+  },
+  "montecarlo/lose6": {
+    "file": "montecarlo-lose6.mp3",
+    "volume": 0.78
+  },
+  "montecarlo/lose7": {
+    "file": "montecarlo-lose7.mp3",
+    "volume": 1
+  },
+  "montecarlo/lose8": {
+    "file": "montecarlo-lose8.mp3",
+    "volume": 0.69
+  },
+  "montecarlo/lose9": {
+    "file": "montecarlo-lose9.mp3",
+    "volume": 0.77
+  },
+  "montecarlo/push2": {
+    "file": "montecarlo-push2.mp3",
+    "volume": 0.79
+  },
+  "montecarlo/push3": {
+    "file": "montecarlo-push3.mp3",
+    "volume": 0.93
+  },
+  "montecarlo/push4": {
+    "file": "montecarlo-push4.mp3",
+    "volume": 0.65
+  },
+  "montecarlo/push5": {
+    "file": "montecarlo-push5.mp3",
+    "volume": 0.62
+  },
+  "montecarlo/push6": {
+    "file": "montecarlo-push6.mp3",
+    "volume": 0.79
+  },
+  "montecarlo/push7": {
+    "file": "montecarlo-push7.mp3",
+    "volume": 0.78
+  },
+  "montecarlo/push8": {
+    "file": "montecarlo-push8.mp3",
+    "volume": 1
+  },
+  "montecarlo/push9": {
+    "file": "montecarlo-push9.mp3",
+    "volume": 0.72
+  },
+  "montecarlo/win3": {
+    "file": "montecarlo-win3.mp3",
+    "volume": 0.75
+  },
+  "montecarlo/win4": {
+    "file": "montecarlo-win4.mp3",
+    "volume": 0.74
+  },
+  "montecarlo/win5": {
+    "file": "montecarlo-win5.mp3",
+    "volume": 0.62
+  },
+  "montecarlo/win6": {
+    "file": "montecarlo-win6.mp3",
+    "volume": 0.83
+  },
+  "montecarlo/win7": {
+    "file": "montecarlo-win7.mp3",
+    "volume": 0.82
+  },
+  "montecarlo/win8": {
+    "file": "montecarlo-win8.mp3",
+    "volume": 0.88
+  },
+  "montecarlo/win9": {
+    "file": "montecarlo-win9.mp3",
+    "volume": 0.75
+  },
+  "neworleans/dumb6": {
+    "file": "neworleans-dumb6.mp3",
+    "volume": 0.8
+  },
+  "neworleans/dumb7": {
+    "file": "neworleans-dumb7.mp3",
+    "volume": 0.79
+  },
+  "neworleans/dumb8": {
+    "file": "neworleans-dumb8.mp3",
+    "volume": 0.74
+  },
+  "neworleans/dumb9": {
+    "file": "neworleans-dumb9.mp3",
+    "volume": 0.71
+  },
+  "neworleans/good2": {
+    "file": "neworleans-good2.mp3",
+    "volume": 0.72
+  },
+  "neworleans/good3": {
+    "file": "neworleans-good3.mp3",
+    "volume": 0.72
+  },
+  "neworleans/good4": {
+    "file": "neworleans-good4.mp3",
+    "volume": 0.77
+  },
+  "neworleans/good5": {
+    "file": "neworleans-good5.mp3",
+    "volume": 0.78
+  },
+  "neworleans/good6": {
+    "file": "neworleans-good6.mp3",
+    "volume": 0.61
+  },
+  "neworleans/good7": {
+    "file": "neworleans-good7.mp3",
+    "volume": 0.67
+  },
+  "neworleans/good8": {
+    "file": "neworleans-good8.mp3",
+    "volume": 0.81
+  },
+  "neworleans/good9": {
+    "file": "neworleans-good9.mp3",
+    "volume": 0.77
+  },
+  "neworleans/lose5": {
+    "file": "neworleans-lose5.mp3",
+    "volume": 0.91
+  },
+  "neworleans/lose6": {
+    "file": "neworleans-lose6.mp3",
+    "volume": 0.89
+  },
+  "neworleans/lose7": {
+    "file": "neworleans-lose7.mp3",
+    "volume": 0.9
+  },
+  "neworleans/lose8": {
+    "file": "neworleans-lose8.mp3",
+    "volume": 0.79
+  },
+  "neworleans/lose9": {
+    "file": "neworleans-lose9.mp3",
+    "volume": 0.76
+  },
+  "neworleans/push2": {
+    "file": "neworleans-push2.mp3",
+    "volume": 0.73
+  },
+  "neworleans/push3": {
+    "file": "neworleans-push3.mp3",
+    "volume": 0.8
+  },
+  "neworleans/push4": {
+    "file": "neworleans-push4.mp3",
+    "volume": 0.92
+  },
+  "neworleans/push5": {
+    "file": "neworleans-push5.mp3",
+    "volume": 0.76
+  },
+  "neworleans/push6": {
+    "file": "neworleans-push6.mp3",
+    "volume": 0.88
+  },
+  "neworleans/push7": {
+    "file": "neworleans-push7.mp3",
+    "volume": 0.72
+  },
+  "neworleans/push8": {
+    "file": "neworleans-push8.mp3",
+    "volume": 0.71
+  },
+  "neworleans/push9": {
+    "file": "neworleans-push9.mp3",
+    "volume": 0.71
+  },
+  "neworleans/win4": {
+    "file": "neworleans-win4.mp3",
+    "volume": 0.77
+  },
+  "neworleans/win5": {
+    "file": "neworleans-win5.mp3",
+    "volume": 0.74
+  },
+  "neworleans/win6": {
+    "file": "neworleans-win6.mp3",
+    "volume": 0.62
+  },
+  "neworleans/win7": {
+    "file": "neworleans-win7.mp3",
+    "volume": 0.79
+  },
+  "neworleans/win8": {
+    "file": "neworleans-win8.mp3",
+    "volume": 0.68
+  },
+  "neworleans/win9": {
+    "file": "neworleans-win9.mp3",
+    "volume": 0.54
+  },
+  "singapore/dumb4": {
+    "file": "singapore-dumb4.mp3",
+    "volume": 1
+  },
+  "singapore/dumb5": {
+    "file": "singapore-dumb5.mp3",
+    "volume": 0.97
+  },
+  "singapore/dumb6": {
+    "file": "singapore-dumb6.mp3",
+    "volume": 0.77
+  },
+  "singapore/dumb7": {
+    "file": "singapore-dumb7.mp3",
+    "volume": 1
+  },
+  "singapore/dumb8": {
+    "file": "singapore-dumb8.mp3",
+    "volume": 1
+  },
+  "singapore/dumb9": {
+    "file": "singapore-dumb9.mp3",
+    "volume": 1
+  },
+  "singapore/good2": {
+    "file": "singapore-good2.mp3",
+    "volume": 1
+  },
+  "singapore/good3": {
+    "file": "singapore-good3.mp3",
+    "volume": 1
+  },
+  "singapore/good4": {
+    "file": "singapore-good4.mp3",
+    "volume": 0.91
+  },
+  "singapore/good5": {
+    "file": "singapore-good5.mp3",
+    "volume": 0.99
+  },
+  "singapore/good6": {
+    "file": "singapore-good6.mp3",
+    "volume": 1
+  },
+  "singapore/good7": {
+    "file": "singapore-good7.mp3",
+    "volume": 1
+  },
+  "singapore/good8": {
+    "file": "singapore-good8.mp3",
+    "volume": 1
+  },
+  "singapore/good9": {
+    "file": "singapore-good9.mp3",
+    "volume": 0.75
+  },
+  "singapore/lose4": {
+    "file": "singapore-lose4.mp3",
+    "volume": 0.93
+  },
+  "singapore/lose5": {
+    "file": "singapore-lose5.mp3",
+    "volume": 0.98
+  },
+  "singapore/lose6": {
+    "file": "singapore-lose6.mp3",
+    "volume": 1
+  },
+  "singapore/lose7": {
+    "file": "singapore-lose7.mp3",
+    "volume": 1
+  },
+  "singapore/lose8": {
+    "file": "singapore-lose8.mp3",
+    "volume": 1
+  },
+  "singapore/lose9": {
+    "file": "singapore-lose9.mp3",
+    "volume": 1
+  },
+  "singapore/push2": {
+    "file": "singapore-push2.mp3",
+    "volume": 0.98
+  },
+  "singapore/push3": {
+    "file": "singapore-push3.mp3",
+    "volume": 1
+  },
+  "singapore/push4": {
+    "file": "singapore-push4.mp3",
+    "volume": 1
+  },
+  "singapore/push5": {
+    "file": "singapore-push5.mp3",
+    "volume": 1
+  },
+  "singapore/push6": {
+    "file": "singapore-push6.mp3",
+    "volume": 1
+  },
+  "singapore/push7": {
+    "file": "singapore-push7.mp3",
+    "volume": 1
+  },
+  "singapore/push8": {
+    "file": "singapore-push8.mp3",
+    "volume": 1
+  },
+  "singapore/push9": {
+    "file": "singapore-push9.mp3",
+    "volume": 1
+  },
+  "singapore/win4": {
+    "file": "singapore-win4.mp3",
+    "volume": 1
+  },
+  "singapore/win5": {
+    "file": "singapore-win5.mp3",
+    "volume": 0.93
+  },
+  "singapore/win6": {
+    "file": "singapore-win6.mp3",
+    "volume": 0.9
+  },
+  "singapore/win7": {
+    "file": "singapore-win7.mp3",
+    "volume": 1
+  },
+  "singapore/win8": {
+    "file": "singapore-win8.mp3",
+    "volume": 0.89
+  },
+  "singapore/win9": {
+    "file": "singapore-win9.mp3",
+    "volume": 1
+  },
+  "vegas/dumb3": {
+    "file": "vegas-dumb3.mp3",
+    "volume": 0.43
+  },
+  "vegas/dumb4": {
+    "file": "vegas-dumb4.mp3",
+    "volume": 0.85
+  },
+  "vegas/dumb5": {
+    "file": "vegas-dumb5.mp3",
+    "volume": 0.62
+  },
+  "vegas/dumb6": {
+    "file": "vegas-dumb6.mp3",
+    "volume": 0.66
+  },
+  "vegas/dumb7": {
+    "file": "vegas-dumb7.mp3",
+    "volume": 0.51
+  },
+  "vegas/dumb8": {
+    "file": "vegas-dumb8.mp3",
+    "volume": 0.52
+  },
+  "vegas/dumb9": {
+    "file": "vegas-dumb9.mp3",
+    "volume": 0.45
+  },
+  "vegas/good2": {
+    "file": "vegas-good2.mp3",
+    "volume": 0.65
+  },
+  "vegas/good3": {
+    "file": "vegas-good3.mp3",
+    "volume": 0.74
+  },
+  "vegas/good4": {
+    "file": "vegas-good4.mp3",
+    "volume": 0.6
+  },
+  "vegas/good5": {
+    "file": "vegas-good5.mp3",
+    "volume": 0.5
+  },
+  "vegas/good6": {
+    "file": "vegas-good6.mp3",
+    "volume": 0.7
+  },
+  "vegas/good7": {
+    "file": "vegas-good7.mp3",
+    "volume": 1
+  },
+  "vegas/good8": {
+    "file": "vegas-good8.mp3",
+    "volume": 0.76
+  },
+  "vegas/good9": {
+    "file": "vegas-good9.mp3",
+    "volume": 0.55
+  },
+  "vegas/lose3": {
+    "file": "vegas-lose3.mp3",
+    "volume": 0.76
+  },
+  "vegas/lose4": {
+    "file": "vegas-lose4.mp3",
+    "volume": 0.54
+  },
+  "vegas/lose5": {
+    "file": "vegas-lose5.mp3",
+    "volume": 0.82
+  },
+  "vegas/lose6": {
+    "file": "vegas-lose6.mp3",
+    "volume": 0.63
+  },
+  "vegas/lose7": {
+    "file": "vegas-lose7.mp3",
+    "volume": 0.86
+  },
+  "vegas/lose8": {
+    "file": "vegas-lose8.mp3",
+    "volume": 0.48
+  },
+  "vegas/lose9": {
+    "file": "vegas-lose9.mp3",
+    "volume": 0.62
+  },
+  "vegas/push2": {
+    "file": "vegas-push2.mp3",
+    "volume": 0.54
+  },
+  "vegas/push3": {
+    "file": "vegas-push3.mp3",
+    "volume": 0.6
+  },
+  "vegas/push4": {
+    "file": "vegas-push4.mp3",
+    "volume": 0.41
+  },
+  "vegas/push5": {
+    "file": "vegas-push5.mp3",
+    "volume": 0.97
+  },
+  "vegas/push6": {
+    "file": "vegas-push6.mp3",
+    "volume": 0.77
+  },
+  "vegas/push7": {
+    "file": "vegas-push7.mp3",
+    "volume": 0.73
+  },
+  "vegas/push8": {
+    "file": "vegas-push8.mp3",
+    "volume": 0.66
+  },
+  "vegas/push9": {
+    "file": "vegas-push9.mp3",
+    "volume": 0.51
+  },
+  "vegas/win4": {
+    "file": "vegas-win4.mp3",
+    "volume": 0.51
+  },
+  "vegas/win5": {
+    "file": "vegas-win5.mp3",
+    "volume": 0.69
+  },
+  "vegas/win6": {
+    "file": "vegas-win6.mp3",
+    "volume": 0.57
+  },
+  "vegas/win7": {
+    "file": "vegas-win7.mp3",
+    "volume": 0.3
+  },
+  "vegas/win8": {
+    "file": "vegas-win8.mp3",
+    "volume": 0.48
+  },
+  "vegas/win9": {
+    "file": "vegas-win9.mp3",
+    "volume": 0.5
+  },
+  "westwest/dumb3": {
+    "file": "westwest-dumb3.mp3",
+    "volume": 0.35
+  },
+  "westwest/dumb4": {
+    "file": "westwest-dumb4.mp3",
+    "volume": 0.3
+  },
+  "westwest/dumb5": {
+    "file": "westwest-dumb5.mp3",
+    "volume": 0.45
+  },
+  "westwest/dumb6": {
+    "file": "westwest-dumb6.mp3",
+    "volume": 0.4
+  },
+  "westwest/dumb7": {
+    "file": "westwest-dumb7.mp3",
+    "volume": 0.57
+  },
+  "westwest/dumb8": {
+    "file": "westwest-dumb8.mp3",
+    "volume": 0.32
+  },
+  "westwest/dumb9": {
+    "file": "westwest-dumb9.mp3",
+    "volume": 0.4
+  },
+  "westwest/good2": {
+    "file": "westwest-good2.mp3",
+    "volume": 0.46
+  },
+  "westwest/good3": {
+    "file": "westwest-good3.mp3",
+    "volume": 0.4
+  },
+  "westwest/good4": {
+    "file": "westwest-good4.mp3",
+    "volume": 0.45
+  },
+  "westwest/good5": {
+    "file": "westwest-good5.mp3",
+    "volume": 0.46
+  },
+  "westwest/good6": {
+    "file": "westwest-good6.mp3",
+    "volume": 0.51
+  },
+  "westwest/good7": {
+    "file": "westwest-good7.mp3",
+    "volume": 0.41
+  },
+  "westwest/good8": {
+    "file": "westwest-good8.mp3",
+    "volume": 0.54
+  },
+  "westwest/good9": {
+    "file": "westwest-good9.mp3",
+    "volume": 0.31
+  },
+  "westwest/lose4": {
+    "file": "westwest-lose4.mp3",
+    "volume": 0.56
+  },
+  "westwest/lose5": {
+    "file": "westwest-lose5.mp3",
+    "volume": 0.6
+  },
+  "westwest/lose6": {
+    "file": "westwest-lose6.mp3",
+    "volume": 0.57
+  },
+  "westwest/lose7": {
+    "file": "westwest-lose7.mp3",
+    "volume": 0.51
+  },
+  "westwest/lose8": {
+    "file": "westwest-lose8.mp3",
+    "volume": 0.32
+  },
+  "westwest/lose9": {
+    "file": "westwest-lose9.mp3",
+    "volume": 0.54
+  },
+  "westwest/push2": {
+    "file": "westwest-push2.mp3",
+    "volume": 0.5
+  },
+  "westwest/push3": {
+    "file": "westwest-push3.mp3",
+    "volume": 0.37
+  },
+  "westwest/push4": {
+    "file": "westwest-push4.mp3",
+    "volume": 0.47
+  },
+  "westwest/push5": {
+    "file": "westwest-push5.mp3",
+    "volume": 0.57
+  },
+  "westwest/push6": {
+    "file": "westwest-push6.mp3",
+    "volume": 0.5
+  },
+  "westwest/push7": {
+    "file": "westwest-push7.mp3",
+    "volume": 0.44
+  },
+  "westwest/push8": {
+    "file": "westwest-push8.mp3",
+    "volume": 0.58
+  },
+  "westwest/push9": {
+    "file": "westwest-push9.mp3",
+    "volume": 0.5
+  },
+  "westwest/win4": {
+    "file": "westwest-win4.mp3",
+    "volume": 0.42
+  },
+  "westwest/win5": {
+    "file": "westwest-win5.mp3",
+    "volume": 0.33
+  },
+  "westwest/win6": {
+    "file": "westwest-win6.mp3",
+    "volume": 0.64
+  },
+  "westwest/win7": {
+    "file": "westwest-win7.mp3",
+    "volume": 0.45
+  },
+  "westwest/win8": {
+    "file": "westwest-win8.mp3",
+    "volume": 0.42
+  },
+  "westwest/win9": {
+    "file": "westwest-win9.mp3",
+    "volume": 0.44
+  }
 }

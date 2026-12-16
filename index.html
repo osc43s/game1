@@ -141,6 +141,26 @@
   #talk { text-align: center; min-height: 1.9rem; margin: 2px auto 4px; max-width: 90%; font-style: italic; font-size: 1.1rem; color: var(--accent);
     opacity: 0; transition: opacity .3s; text-shadow: 0 1px 3px #000; }
   #talk.on { opacity: 1; }
+  #adBtn { margin-top: 8px; font-size: .85rem; padding: 6px 10px; white-space: nowrap; }
+  #adBtn.low { animation: adpulse 1.6s ease-in-out infinite; }
+  @keyframes adpulse { 50% { box-shadow: 0 0 0 4px rgba(240,200,80,.55); } }
+  #payOverlay { position: fixed; inset: 0; z-index: 210; background: rgba(0,0,0,.8); display: flex; align-items: center; justify-content: center; }
+  #payOverlay[hidden] { display: none; }
+  #payOverlay .paybox { background: #fff; color: #222; border-radius: 12px; padding: 20px 24px; max-width: 340px; text-align: left; }
+  #payOverlay h3 { margin: 0 0 8px; }
+  #payOverlay ul { margin: 8px 0; padding-left: 20px; }
+  #payOverlay .payprice { font-weight: bold; margin: 10px 0; }
+  #payOverlay button { margin: 4px 4px 0 0; }
+  #payMsg { min-height: 1.2em; font-size: .9rem; color: #a33; }
+  body.locked label:has(#set_count), body.locked label:has(#set_hintmode), body.locked label:has(#set_fb) { display: none; }
+  #countBox .lockedcount { cursor: pointer; text-decoration: underline; }
+  #adOverlay { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.8); display: flex; align-items: center; justify-content: center; }
+  #adOverlay[hidden] { display: none; }
+  #adOverlay .adbox { background: #fff; color: #222; border-radius: 12px; padding: 22px 26px; text-align: center; max-width: 320px; }
+  #adOverlay .adtag { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: #777; }
+  #adOverlay .adbody { margin: 14px 0; font-size: 1.05rem; }
+  #adOverlay .adwait { margin-bottom: 14px; }
+  body.daily #resetBank, body.daily label:has(#set_start) { display: none; }
 
   #playerHands { display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; min-height: 190px; }
   .handBox { text-align: center; padding: 6px 10px 8px; border-radius: 12px; border: 2px solid transparent; position: relative; }
@@ -399,6 +419,8 @@
     <div id="message">Place your bet to begin.</div>
     <div id="hint"></div>
     <div id="talk"></div>
+    <div id="payOverlay" hidden><div class="paybox"><h3>Unlock counting &amp; training</h3><ul><li>Running &amp; true count display</li><li>Hint button and move-by-move feedback</li><li>Strategy score and mistake review</li><li>Card-counting practice drills</li></ul><div class="payprice">One-time purchase: $4.99</div><div id="payMsg"></div><button id="payBuy">Unlock for $4.99</button> <button class="secondary" id="payRestore">Restore purchase</button> <button class="secondary" id="payClose">Not now</button></div></div>
+    <div id="adOverlay" hidden><div class="adbox"><div class="adtag">Ad (placeholder)</div><div class="adbody">A short video ad plays here in the real app.</div><div class="adwait">Reward in <b id="adSecs">3</b>...</div><button class="secondary" id="adCancel">Cancel</button></div></div>
 
     <div class="area" id="playerArea"><div id="playerHands"></div></div>
 
@@ -406,6 +428,7 @@
       <div id="bankBox">
         <div class="title">Your chips: $<span id="chipsTotal"></span></div>
         <div id="bankRack"></div>
+        <button class="secondary" id="adBtn" hidden></button>
       </div>
       <div id="center">
         <div id="betSpot" title="Click to remove the last chip">
@@ -1344,8 +1367,58 @@ function updateAmbBtn() { const b = $('ambBtn'); if (b) b.classList.toggle('on',
 
 /* ====================== Game state ====================== */
 let shoe = [], shoeTotal = 0, rc = 0, needShuffle = true;
-let chips = rules.start;
+/* Daily chips: every new day the bank is topped back up to DAILY_CHIPS (never taken down), and the player may
+   watch a rewarded ad for AD_CHIPS more, up to AD_MAX times a day. In the web version the ad is a stand-in. */
+/* APP_MODE is on inside the store apps (the native wrapper) or with ?app=1 for testing. The public web page stays free and unlimited. */
+const APP_MODE = !!window.Capacitor || /[?&]app=1/.test(location.search);
+const DAILY_MODE = APP_MODE, DAILY_CHIPS = 5000, AD_CHIPS = 2000, AD_MAX = 5;
+if (DAILY_MODE) document.body.classList.add('daily');
+let chips = DAILY_MODE ? DAILY_CHIPS : rules.start;
 try { const s = parseFloat(localStorage.getItem('bj_chips')); if (s > 0) chips = s; } catch (e) {}
+const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+let adState = { day: dayKey(), n: 0 };
+try { const a = JSON.parse(localStorage.getItem('bj_ads') || 'null'); if (a && a.day === dayKey()) adState = a; } catch (e) {}
+function dailyCheck() {
+  if (!DAILY_MODE) return false;
+  let topped = false;
+  try {
+    const last = localStorage.getItem('bj_day');
+    if (last !== dayKey()) { if (last && chips < DAILY_CHIPS) { chips = DAILY_CHIPS; topped = true; } localStorage.setItem('bj_day', dayKey()); }
+  } catch (e) {}
+  if (adState.day !== dayKey()) adState = { day: dayKey(), n: 0 };
+  return topped;
+}
+const adsLeft = () => (adState.day === dayKey() ? Math.max(0, AD_MAX - adState.n) : AD_MAX);
+function showRewardedAd(onReward) {          // the real app swaps this for an AdMob rewarded ad
+  const ov = $('adOverlay'); let secs = 3; $('adSecs').textContent = secs; ov.hidden = false;
+  const stop = () => { clearInterval(t); ov.hidden = true; $('adCancel').onclick = null; };
+  const t = setInterval(() => { secs--; $('adSecs').textContent = Math.max(secs, 0); if (secs <= 0) { stop(); onReward(); } }, 1000);
+  $('adCancel').onclick = stop;
+}
+/* Paid unlock ($4.99): card counting + strategy training. Free: playing, cities, sounds, rules, settings.
+   Locked: the count display, Hint button, move-by-move feedback, strategy score and practice drills. */
+const PAID_MODE = APP_MODE;
+const isPremium = () => { if (!PAID_MODE) return true; try { return localStorage.getItem('bj_premium') === '1'; } catch (e) { return false; } };
+const locked = () => !isPremium();
+function applyPremium() {
+  document.body.classList.toggle('locked', locked());
+  document.querySelectorAll('.hintbtn').forEach(b => b.textContent = locked() ? '🔒 Hint' : 'Hint');
+  document.querySelectorAll('#statsPanel summary, #practice summary').forEach(sm => { sm.dataset.t = sm.dataset.t || sm.textContent; sm.textContent = (locked() ? '🔒 ' : '') + sm.dataset.t; });
+  if (!locked()) $('payOverlay').hidden = true;
+}
+function showPaywall() { if (!locked()) return; $('payMsg').textContent = ''; $('payOverlay').hidden = false; }
+// In the store apps these two are replaced by the real App Store / Google Play purchase (through RevenueCat).
+function buyPremium() { try { localStorage.setItem('bj_premium', '1'); } catch (e) {} applyPremium(); updateUI(); }
+function restorePurchases() { const ok = (() => { try { return localStorage.getItem('bj_premium') === '1'; } catch (e) { return false; } })(); $('payMsg').textContent = ok ? 'Purchase restored.' : 'No earlier purchase found for this account.'; if (ok) applyPremium(); }
+function watchAdForChips() {
+  if (phase !== 'bet' || adsLeft() <= 0) return;
+  showRewardedAd(() => {
+    if (adState.day !== dayKey()) adState = { day: dayKey(), n: 0 };
+    adState.n++; chips += AD_CHIPS;
+    try { localStorage.setItem('bj_ads', JSON.stringify(adState)); } catch (e) {}
+    setMsg('Thanks! +$' + fmt(AD_CHIPS) + ' free chips.'); saveState(); updateUI();
+  });
+}
 let stats = { decisions: 0, correct: 0, hands: 0, wins: 0, losses: 0, pushes: 0, net: 0, misses: [] };
 try { Object.assign(stats, JSON.parse(localStorage.getItem('bj_stats') || '{}')); } catch (e) {}
 let pendingChips = [], lastBet = 0;
@@ -1515,6 +1588,9 @@ function updateUI() {
   $('chipsTotal').textContent = fmt(chips - pb);
   $('betAmt').textContent = fmt(pb);
   $('betTip').style.display = pb ? 'none' : '';
+  { const ab = $('adBtn'), left = adsLeft(), show = DAILY_MODE && phase === 'bet' && chips - pb < DAILY_CHIPS; ab.hidden = !show; ab.disabled = left <= 0;
+    ab.classList.toggle('low', show && chips - pb < rules.minBet * 4 && left > 0);
+    ab.textContent = left > 0 ? '▶ Free $' + fmt(AD_CHIPS) + ' (' + left + ' left)' : 'No more free chips today'; }
   const rack = $('bankRack'); rack.innerHTML = ''; rack.appendChild(chipStack(chips - pb, narrow ? 28 : 40, narrow ? 6 : 10));
   const bs = $('betStack'); bs.innerHTML = ''; if (pb) bs.appendChild(chipStack(pb, narrow ? 26 : 34, narrow ? 6 : 8));
 
@@ -1527,7 +1603,9 @@ function updateUI() {
 
   const decksLeft = shoe.length / 52;
   const tc = rc / Math.max(decksLeft, 0.5);
-  $('countBox').innerHTML = rules.showCount
+  $('countBox').innerHTML = locked()
+    ? '<span class="lockedcount">🔒 Count (unlock)</span><span>Decks left: ' + decksLeft.toFixed(1) + '</span><span class="cl">' + shoe.length + ' cards</span>'
+    : rules.showCount
     ? '<span>Running count: <b>' + signed(rc) + '</b></span><span>True count: <b>' + signed(Math.round(tc * 10) / 10) + '</b></span><span>Decks left: ' + decksLeft.toFixed(1) + '</span><span class="cl">' + shoe.length + ' cards</span>'
     : '<span>Count hidden</span><span>Decks left: ' + decksLeft.toFixed(1) + '</span><span class="cl">' + shoe.length + ' cards</span>';
   $('shoeInfo').innerHTML = shoe.length + ' cards left' + (cutReached() ? '<br>Cut card reached' : '');
@@ -1620,7 +1698,7 @@ async function deal() {
     const adv = insuranceAdvice(trueCount(), rules.hintMode === 'index');
     recordDecision(take === adv, (pBJ ? 'Even money' : 'Insurance') + ': you ' + (take ? 'took it' : 'declined') + ', strategy says ' + (adv ? 'take it' : 'decline'));
     if (take && !adv) talk('dumb');                  // taking insurance when neither basic strategy nor the count supports it
-    if (rules.feedback) {
+    if (rules.feedback && !locked()) {
       $('hint').className = take === adv ? 'good' : 'bad';
       $('hint').textContent = take === adv ? '✓ Matches strategy' : '✗ Strategy says ' + (adv ? 'take insurance' : 'decline insurance');
     }
@@ -1672,7 +1750,7 @@ async function act(kind) {
   const nextCard = shoe[shoe.length - 1], willBust = (kind === 'hit' || kind === 'double') && !!nextCard && info(h.cards.concat([nextCard])).total > 21;
   if (!willBust) { if (!fine) talk('dumb'); else if (basicOk) talk('good', 0.2); }
   const hintEl = $('hint');
-  if (rules.feedback) {
+  if (rules.feedback && !locked()) {
     hintEl.className = ok ? 'good' : 'bad';
     hintEl.innerHTML = ok ? '✓ Matches strategy (' + rec.text + ')' : '✗ Strategy says <b>' + rec.text + '</b> — ' + rec.desc + rec.note;
   } else { hintEl.className = ''; hintEl.textContent = ''; }
@@ -1772,9 +1850,10 @@ async function settle() {
   else if (net < 0 && !talkRound.result && talkRound.dumb === 0) talkResultTimer = setTimeout(() => talk('lose', 0.7), 900);   // skip if a bust already got its line, or we already scolded
   else if (net === 0 && allPush && insNet === 0) talkResultTimer = setTimeout(() => talk('push', 0.85), 900);   // a tied hand gets its own line (and no win/lose jingle)
   active = -1; phase = 'bet';
+  if (dailyCheck()) setMsg($('message').textContent + ' New day - your chips are topped up to $' + fmt(DAILY_CHIPS) + '.');
   if (chips < rules.minBet) {
-    chips = rules.start;
-    setMsg($('message').textContent + ' Out of chips - bankroll reset to $' + rules.start + '.');
+    if (DAILY_MODE) setMsg($('message').textContent + (adsLeft() > 0 ? ' Out of chips - watch an ad for free chips, or come back tomorrow.' : ' Out of chips - come back tomorrow for a fresh $' + fmt(DAILY_CHIPS) + '.'));
+    else { chips = rules.start; setMsg($('message').textContent + ' Out of chips - bankroll reset to $' + rules.start + '.'); }
   }
   if (cutReached()) setMsg($('message').textContent + ' (Cut card reached - shuffle next hand.)');
   saveState(); updateUI(); updateStatsUI();
@@ -1803,60 +1882,60 @@ const TALK = {
   // New Orleans, Biloxi, London and Wild West use the owner's script (voice_script.md). Categories: win / lose / dumb (questionable move) /
   // good (a sound basic-strategy move) / push (tied hand). The clip file for a line is <city>-<category><position>.mp3, positions counted from 0.
   neworleans: { lang: 'en-US', rate: 0.95, pitch: 0.9,
-    win: ["Yeah, you right, dawlin'!", 'Who dat!', 'Aw, look at you, baby!', "Dat one's yours, bruh."],
-    lose: ["Aw, dat ain't pretty.", "Oof, dawlin'.", "Dat's rough, bruh.", 'Aw, would ya look at dat.', "Mardi Gras ain't every day."],
-    dumb: ["Aw, baby, what were ya thinkin'?", 'Boy, you lost ya mind?', "What you doin', dawlin'?", "You tryin' to feed the house or what?", 'Bruh!', 'Good Lord, baby.'],
-    good: ['Dere ya go. Smart move.', "Look at you! Ya know what ya doin'."],
-    push: ["Even Steven, dawlin'.", "Nobody got nothin' on dat one."] },
+    win: ["Yeah, you right, dawlin'!", 'Who dat!', 'Aw, look at you, baby!', "Dat one's yours, bruh.", "Cher, you on fire tonight!", "Laissez les bons temps rouler!", "Dat's a po'boy-sized win, dawlin'!", "You got da baby in da king cake!", "Come on now! Look at dem cards!", "Ooh, dat's sweeter dan beignets."],
+    lose: ["Aw, dat ain't pretty.", "Oof, dawlin'.", "Dat's rough, bruh.", 'Aw, would ya look at dat.', "Mardi Gras ain't every day.", "Dat's how da gumbo simmers, baby.", "Aw, shoot. Next hand, maybe.", "Don't cry now, cher. Have a beignet.", "Dem cards done ya wrong, dawlin'.", "Bad luck followin' ya like a second line."],
+    dumb: ["Aw, baby, what were ya thinkin'?", 'Boy, you lost ya mind?', "What you doin', dawlin'?", "You tryin' to feed the house or what?", 'Bruh!', 'Good Lord, baby.', "Cher, even da gator knows better.", "Dat move got more holes dan da levee.", "Lord, have mercy on dat decision.", "Baby, put da cards down and walk away slow."],
+    good: ['Dere ya go. Smart move.', "Look at you! Ya know what ya doin'.", "Ooh, dat's smart, cher.", "Now ya playin' like a local.", "Dat's da way, dawlin'.", "Ya got some bayou brains, baby.", "Who dat teachin' ya? Dey good!", "Mm-hmm, dat's how it's done.", "Look at you, workin' dem odds.", "Smooth as a Bourbon Street saxophone."],
+    push: ["Even Steven, dawlin'.", "Nobody got nothin' on dat one.", "Dat's a draw, dawlin'. Run it back.", "Nobody's cryin', nobody's dancin'.", "Dat's a wash, cher.", "We tied, baby. Dat's okay.", "Neck and neck, like a second line parade.", "Nothin' lost, nothin' gained.", "Even as a gumbo pot, dawlin'.", "Tie game, cher. Deal 'em again."] },
   biloxi: { lang: 'en-US', rate: 0.85, pitch: 0.85,
-    win: ['Lord have mercy, look at that!', "Now you're cookin' with peanut oil!", 'Shoot yeah, bud!', 'Well, butter my biscuit!', 'Nicely done, my friend.'],
-    lose: ['Well, shoot.', 'Aw, man, hate that for ya.', "Can't win 'em all, hoss.", "Well, that dog won't hunt.", 'Might be time for a sweet tea break.'],
-    dumb: ['Well, bless your heart.', "Son, what in the world are you doin'?", 'Now that was a curious decision.', "Why'd you go and do that?"],
-    good: ["Now that's good ol' common sense.", "That's using your head, hoss."],
-    push: ["Well, we're square.", "Guess we're even, my friend."] },
+    win: ['Lord have mercy, look at that!', "Now you're cookin' with peanut oil!", 'Shoot yeah, bud!', 'Well, butter my biscuit!', 'Nicely done, my friend.', "Hot dog, that's a winner!", "Y'all see that? Pay the man!", "Shrimp boat's comin' in, friend!", "Sweet as pecan pie, hoss!", "Now we're talkin', bud!"],
+    lose: ['Well, shoot.', 'Aw, man, hate that for ya.', "Can't win 'em all, hoss.", "Well, that dog won't hunt.", 'Might be time for a sweet tea break.', "Well, that went south faster than a pelican.", "Aw, don't fret, the tide'll turn.", "That's a rough one, my friend.", "Shake it off and grab some gumbo.", "Luck took a smoke break, bud."],
+    dumb: ['Well, bless your heart.', "Son, what in the world are you doin'?", 'Now that was a curious decision.', "Why'd you go and do that?", "Bless your heart, you tried.", "Hoss, I've seen shrimp make smarter choices.", "Well, that's one way to do it.", "Now why would you go and do that?", "Somebody's been out in the sun too long.", "Lord, give me strength."],
+    good: ["Now that's good ol' common sense.", "That's using your head, hoss.", "Now that's some Gulf Coast smarts.", "Well, look at you, playin' it right.", "That's the ticket, my friend.", "Smart as a tack, hoss.", "Yes sir, that's how it's done.", "You've been practicin', ain't ya?", "Now that's a fine play, bud.", "Good call, friend."],
+    push: ["Well, we're square.", "Guess we're even, my friend.", "Dead even, bud.", "Neither of us gets the shrimp.", "Well, that's a wash, hoss.", "Tied up like a boat at the dock.", "Nobody wins, nobody loses, friend.", "Even as the tide, my friend.", "A draw. Let's go again.", "Square as a cornbread pan, bud."] },
   london: { lang: 'en-GB', rate: 1.0, pitch: 1.0,
-    win: ['Get in!', 'Have it!', 'Lovely jubbly!', 'Proper result, mate.', 'Nice one, sunshine.'],
-    lose: ['Ah, brutal.', 'Gutted for you, mate.', 'Standard.', 'Classic.', "Right, well, that's that then.", 'Could be worse. Could be raining.'],
-    dumb: ['Mate, what are you playing at?', 'You absolute muppet.', 'Are you having a laugh?', "Well, that's a bit questionable, innit?"],
-    good: ['Good shout, that.', "You're using your loaf, mate."],
-    push: ['Call it quits on that one, shall we?', 'Neither of us wins. Fair enough.'] },
+    win: ['Get in!', 'Have it!', 'Lovely jubbly!', 'Proper result, mate.', 'Nice one, sunshine.', "Cracking hand!", "Brilliant, that!", "Smashing, mate!", "Take a bow, you legend.", "Bob's your uncle, you've won!"],
+    lose: ['Ah, brutal.', 'Gutted for you, mate.', 'Standard.', 'Classic.', "Right, well, that's that then.", 'Could be worse. Could be raining.', "Never mind, put the kettle on.", "That's the way the biscuit crumbles.", "Bit of a nightmare, that.", "Chin up, old chap."],
+    dumb: ['Mate, what are you playing at?', 'You absolute muppet.', 'Are you having a laugh?', "Well, that's a bit questionable, innit?", "Blimey, what a plonker move.", "Did you learn that at the pub?", "Seriously? Come off it.", "That's a bit daft, isn't it?", "Oh, you complete wally.", "Not your finest hour, that."],
+    good: ['Good shout, that.', "You're using your loaf, mate.", "Spot on, that.", "Textbook, mate.", "Now you're talking sense.", "Very good, guv.", "Right on the money.", "Sound judgement, that.", "Well played, sunshine.", "Proper smart, that move."],
+    push: ['Call it quits on that one, shall we?', 'Neither of us wins. Fair enough.', "Honours even, then.", "Dead heat, that.", "All square, mate.", "Level pegging.", "A draw. How very British.", "Nobody wins. Back to the tea.", "Stalemate, my friend.", "Neck and neck. Deal again."] },
   // The Vegas and Monte Carlo sets are first drafts (not yet reviewed by the owner)
   vegas: { lang: 'en-US', rate: 1.05, pitch: 1.1,
-    win: ['Jackpot, baby!', 'Winner, winner, chicken dinner!', 'Lady Luck is smiling on you!', 'We got a high roller!'],
-    lose: ['The house always wins, my friend.', 'What happens in Vegas stays in Vegas.', 'Shake it off. The night is young!'],
-    dumb: ['Are you kidding me? Who hits on that?', 'Come on, play the odds, buddy!', 'Ouch. The pit boss is laughing at you.'],
-    good: ["Now that's a smart play, my friend.", "You've done this before, haven't you?"],
-    push: ["Push! Nobody loses, nobody wins.", "Ties don't count. Deal 'em again!"] },
+    win: ['Jackpot, baby!', 'Winner, winner, chicken dinner!', 'Lady Luck is smiling on you!', 'We got a high roller!', "Cha-ching! Pay the man!", "Hot streak, baby!", "You're on fire tonight!", "Cash it in, high roller!", "Look at you, beating the house!", "Ring-a-ding-ding, a winner!"],
+    lose: ['The house always wins, my friend.', 'What happens in Vegas stays in Vegas.', 'Shake it off. The night is young!', "The house takes this one.", "Tough break. Order a drink!", "The Strip giveth and the Strip taketh away.", "Bad beat, my friend.", "Even Elvis had bad nights.", "Dust yourself off, champ.", "Vegas never sleeps, and neither does bad luck."],
+    dumb: ['Are you kidding me? Who hits on that?', 'Come on, play the odds, buddy!', 'Ouch. The pit boss is laughing at you.', "The chart says no, buddy.", "Who taught you that, a slot machine?", "The casino sends its thanks!", "Even the cocktail waitress winced.", "That's a donation, not a play.", "Buddy, the math is crying right now.", "Bold. Very bold. Very wrong."],
+    good: ["Now that's a smart play, my friend.", "You've done this before, haven't you?", "Now that's a pro move.", "Playing it by the book, I love it.", "You've been studying, huh?", "Sharp play, champ.", "The house hates that move.", "Smooth, real smooth.", "That's how the sharps do it.", "Clean play, friend."],
+    push: ["Push! Nobody loses, nobody wins.", "Ties don't count. Deal 'em again!", "Standoff! Run it back.", "A tie. The suspense is killing me.", "No harm, no foul. Deal again!", "Back to even, my friend.", "Neither of us blinked.", "Push it is. Next hand!", "Call it a draw, high roller.", "Nothing lost, nothing won. Keep rolling."] },
   atlantic: { lang: 'en-US', rate: 1.0, pitch: 1.0,       // Jersey Shore / boardwalk flavour (owner approved the draft)
-    win: ['Ayyy, look at you!', "Now that's what I'm talkin' about!", 'Jersey luck, baby!', 'Ya got the touch, pal.'],
-    lose: ["Aw, that's the shore for ya.", 'Fuhgeddaboudit.', 'Tough break, pal. Go grab a slice.', 'The tide goes out, the tide comes in.'],
-    dumb: ["Whaddaya doin'?!", "Ya killin' me here!", 'Are ya serious right now?', 'Who taught you to play, a seagull?'],
-    good: ["Now ya cookin', pal.", "That's the smart play, my friend."],
-    push: ['Eh, nobody wins, nobody loses.', 'Call it a wash, pal.'] },
+    win: ['Ayyy, look at you!', "Now that's what I'm talkin' about!", 'Jersey luck, baby!', 'Ya got the touch, pal.', "Boardwalk baller, baby!", "Ya hit it big, pal!", "Sweet as salt water taffy, that win!", "Beautiful, pal, just beautiful!", "Ya got the golden touch, pal.", "That's a Jersey Shore jackpot!"],
+    lose: ["Aw, that's the shore for ya.", 'Fuhgeddaboudit.', 'Tough break, pal. Go grab a slice.', 'The tide goes out, the tide comes in.', "Ahh, the house got ya, pal.", "Ya win some, ya lose some, kid.", "Take a walk on the boardwalk, clear your head.", "Don't sweat it, pal. There's always the next hand.", "Gotta shake it off, pal. It's only cards.", "Ya hit a pothole, that's all, kid."],
+    dumb: ["Whaddaya doin'?!", "Ya killin' me here!", 'Are ya serious right now?', 'Who taught you to play, a seagull?', "Hey, what's the matter with you?", "Ya gotta be kiddin' me, pal!", "That play stinks worse than low tide.", "Are ya outta your mind?", "My cousin Vinny coulda told ya not to do that.", "Come on, pal, use the noodle!"],
+    good: ["Now ya cookin', pal.", "That's the smart play, my friend.", "Now that's usin' the noodle!", "Smart move, pal, real smart.", "Ya know what ya doin', kid.", "That's the stuff, pal.", "Look at the brain on this guy!", "Nice play, boardwalk style.", "That's how we do it down the shore.", "Beautiful play, my friend."],
+    push: ['Eh, nobody wins, nobody loses.', 'Call it a wash, pal.', "Nothin' doin', pal. Again.", "Even, like the tides.", "Ya break even, kid.", "Stalemate on the boardwalk.", "Eh, a tie, so what?", "Back to square one, pal.", "No winners here, pal.", "Wash, rinse, repeat."] },
   macau: { lang: 'en-HK', rate: 1.0, pitch: 1.0,       // Hong Kong / Macau English with a little Cantonese
-    win: ['Gung hei fat choy!', 'Wah, so lucky today!', 'Hou yun! Good fortune is with you!', 'The dragon smiles on you!'],
-    lose: ['Aiyah, so close!', "Don't worry, luck will come back.", 'The wheel of fortune keeps turning.', 'Aiyah. Next hand, maybe.'],
-    dumb: ['Aiyah, what are you doing?!', 'Wah! Are you sure about that?', 'Aiyah, think again, my friend!', 'Even the dealer is shaking his head.'],
-    good: ['Wah, smart play!', 'Very good. You know the game.'],
-    push: ['A tie. We go again.', 'Even hand. Deal again.'] },
+    win: ['Gung hei fat choy!', 'Wah, so lucky today!', 'Hou yun! Good fortune is with you!', 'The dragon smiles on you!', "Wah, big win! So lucky!", "Hou lek! Very good!", "Fortune favours you today!", "A lucky red envelope for you!", "Daai gat daai lei! Big luck, big profit!", "Wah, the gods are on your side!"],
+    lose: ['Aiyah, so close!', "Don't worry, luck will come back.", 'The wheel of fortune keeps turning.', 'Aiyah. Next hand, maybe.', "Aiyah, the dealer was lucky.", "Never mind, tomorrow better.", "Wah, so unlucky. Try again?", "Luck is like tea, sometimes it's cold.", "Don't be sad, the next hand is better.", "Aiyah, so sad."],
+    dumb: ['Aiyah, what are you doing?!', 'Wah! Are you sure about that?', 'Aiyah, think again, my friend!', 'Even the dealer is shaking his head.', "Wah, you want to lose money, is it?", "Aiyah, so brave! Too brave!", "Why you do like that?", "Aiyah, the cards are crying.", "Hmm, not so good, my friend.", "Wah, you are testing your luck, huh?"],
+    good: ['Wah, smart play!', 'Very good. You know the game.', "Wah, very clever!", "Hou lek! Good move!", "You really understand, huh.", "Very professional, boss.", "Wah, steady play!", "Smart. The dealer is worried.", "Good move, my friend.", "Calm and wise. I like."],
+    push: ['A tie. We go again.', 'Even hand. Deal again.', "Same-same. We play again.", "Even. No one wins.", "Tie, tie. Next hand.", "Nothing for you, nothing for me.", "Balance. Just like yin and yang.", "A draw, boss. Again.", "Nobody wins, nobody cries.", "Equal hand, deal again."] },
   singapore: { lang: 'en-SG', rate: 1.05, pitch: 1.0,       // Singlish
-    win: ['Wah, steady lah!', 'Shiok! Win already!', 'Wah, so power!', 'Confirm plus chop, you win!'],
-    lose: ['Aiyo, so sad.', 'Alamak, never mind lah.', 'No worries, try again can?', 'Wah, so unlucky one.'],
-    dumb: ['Wah lau eh, what are you doing?!', 'Aiyoh, you sure or not?', 'Why like that one?', 'Alamak! Think first, then play lah.'],
-    good: ['Steady lah, good move.', 'Wah, you know how to play ah.'],
-    push: ['Draw lah. No one wins.', 'Same-same. Deal again can?'] },
+    win: ['Wah, steady lah!', 'Shiok! Win already!', 'Wah, so power!', 'Confirm plus chop, you win!', "Wah, win big liao!", "Steady pom pi pi!", "Bo bian, you too strong lah!", "Syiok sia, win again!", "Walao, so lucky one!", "Can lah, you the boss!"],
+    lose: ['Aiyo, so sad.', 'Alamak, never mind lah.', 'No worries, try again can?', 'Wah, so unlucky one.', "Aiyo, lose liao.", "Bo pian, next one better.", "Sian... never mind lah.", "Wah, the dealer very hiong.", "Don't give up, try again lah.", "Eh, relax lah, just a game."],
+    dumb: ['Wah lau eh, what are you doing?!', 'Aiyoh, you sure or not?', 'Why like that one?', 'Alamak! Think first, then play lah.', "Walao eh, why you play like that?", "Aiyo, brain left at home ah?", "You sure about this one or not?", "Cannot like that lah!", "Eh, think properly can?", "Alamak, so blur."],
+    good: ['Steady lah, good move.', 'Wah, you know how to play ah.', "Wah, shiok! Good play.", "Can, can, that one correct.", "Steady, bro.", "Wah, you play like a pro lah.", "Not bad, not bad.", "Okay lah, that one confirm correct.", "Power lah, you.", "Good one, boss."],
+    push: ['Draw lah. No one wins.', 'Same-same. Deal again can?', "Tie lah. Nobody win.", "Same same, but not win.", "Kena draw, play again.", "Eh, equal. Deal again lah.", "No win, no lose, okay lah.", "Draw one. Next hand!", "Tie game, can try again.", "Level lah, deal again."] },
   montecarlo: { lang: 'fr-FR', rate: 0.95, pitch: 1.0,
-    win: [['Bravo! (Well done!)', 'Bravo !'], ['Magnifique!', 'Magnifique !'], ['Formidable!', 'Formidable !']],
-    lose: [['Quel dommage... (What a shame)', 'Quel dommage.'], ["C'est la vie. (That's life)", "C'est la vie."], ['Pas de chance... (No luck)', 'Pas de chance.']],
-    dumb: [["Mon Dieu, qu'est-ce que vous faites? (My God, what are you doing?)", "Mon Dieu, qu'est-ce que vous faites ?"], ['Non, non, non! (No, no, no!)', 'Non, non, non !'], ['Vous plaisantez? (You must be joking?)', 'Vous plaisantez ?']],
-    good: [['Très bien joué! (Very well played!)', 'Très bien joué !'], ['Voilà un joueur qui connaît son affaire. (A player who knows the game)', 'Voilà un joueur qui connaît son affaire.']],
-    push: [['Égalité. (A tie)', 'Égalité.'], ['On recommence. (We go again)', 'On recommence.']] },
+    win: [['Bravo! (Well done!)', 'Bravo !'], ['Magnifique!', 'Magnifique !'], ['Formidable!', 'Formidable !'], ["Superbe ! (Superb!)","Superbe !"], ["Quelle main ! (What a hand!)","Quelle main !"], ["Chapeau ! (Hats off!)","Chapeau !"], ["Vous avez la main heureuse. (You have a lucky hand)","Vous avez la main heureuse."], ["Excellent ! (Excellent!)","Excellent !"], ["Quelle chance ! (What luck!)","Quelle chance !"], ["La fortune vous sourit. (Fortune smiles on you)","La fortune vous sourit."]],
+    lose: [['Quel dommage... (What a shame)', 'Quel dommage.'], ["C'est la vie. (That's life)", "C'est la vie."], ['Pas de chance... (No luck)', 'Pas de chance.'], ["Hélas... (Alas...)","Hélas."], ["Ce n'est que partie remise. (Only a postponement)","Ce n'est que partie remise."], ["La chance tourne. (Luck turns)","La chance tourne."], ["Courage ! (Chin up!)","Courage !"], ["Tant pis. (Too bad)","Tant pis."], ["Le casino est cruel ce soir. (The casino is cruel tonight)","Le casino est cruel ce soir."], ["Ce n'est pas votre jour. (It's not your day)","Ce n'est pas votre jour."]],
+    dumb: [["Mon Dieu, qu'est-ce que vous faites? (My God, what are you doing?)", "Mon Dieu, qu'est-ce que vous faites ?"], ['Non, non, non! (No, no, no!)', 'Non, non, non !'], ['Vous plaisantez? (You must be joking?)', 'Vous plaisantez ?'], ["Vraiment ? (Really?)","Vraiment ?"], ["Oh là là, quelle audace ! (Oh la la, what daring!)","Oh là là, quelle audace !"], ["Ce n'est pas très malin. (Not very clever)","Ce n'est pas très malin."], ["Ah non, pas ça ! (Oh no, not that!)","Ah non, pas ça !"], ["Vous êtes sûr de vous ? (Are you sure?)","Vous êtes sûr de vous ?"], ["Même le croupier est choqué. (Even the dealer is shocked)","Même le croupier est choqué."], ["Quelle drôle d'idée. (What a funny idea)","Quelle drôle d'idée."]],
+    good: [['Très bien joué! (Very well played!)', 'Très bien joué !'], ['Voilà un joueur qui connaît son affaire. (A player who knows the game)', 'Voilà un joueur qui connaît son affaire.'], ["Très élégant. (Very elegant)","Très élégant."], ["Bien vu ! (Well spotted!)","Bien vu !"], ["Voilà qui est sage. (That is wise)","Voilà qui est sage."], ["Du grand art. (Great art)","Du grand art."], ["Parfait, vraiment. (Perfect, truly)","Parfait, vraiment."], ["Vous maîtrisez le jeu. (You master the game)","Vous maîtrisez le jeu."], ["Bravo, quelle finesse ! (Bravo, such finesse!)","Bravo, quelle finesse !"], ["Un choix judicieux. (A wise choice)","Un choix judicieux."]],
+    push: [['Égalité. (A tie)', 'Égalité.'], ['On recommence. (We go again)', 'On recommence.'], ["Personne ne gagne. (No one wins)","Personne ne gagne."], ["Match nul. (A draw)","Match nul."], ["À égalité. (Even)","À égalité."], ["Rien de perdu, rien de gagné. (Nothing lost, nothing gained)","Rien de perdu, rien de gagné."], ["On se retrouve à la prochaine. (See you next hand)","On se retrouve à la prochaine."], ["Ni vainqueur, ni vaincu. (Neither winner nor loser)","Ni vainqueur, ni vaincu."], ["Un partage. (A split)","Un partage."], ["Encore une fois ? (Once more?)","Encore une fois ?"]] },
   westwest: { lang: 'en-US', rate: 0.9, pitch: 0.7,
-    win: ["Well, I'll be damned!", "That's a mighty fine hand, partner.", "Reckon that one's yours.", 'Nicely done, stranger.'],
-    lose: ['Tough break, partner.', 'Reckon the house got the drop on ya.', "That's the way the tumbleweed rolls.", 'Well, son of a gun.'],
-    dumb: ['Hold your horses, partner!', "You ain't the sharpest spur in the saddlebag.", "That's a mighty strange move, cowboy."],
-    good: ['You got a good head on your shoulders.', 'Wise move, partner.'],
-    push: ["Looks like we've got ourselves a standoff.", "Reckon we're square."] }
+    win: ["Well, I'll be damned!", "That's a mighty fine hand, partner.", "Reckon that one's yours.", 'Nicely done, stranger.', "Yeehaw, partner!", "You done struck gold!", "That's the fastest hand in the West.", "Hot dang, that's a winner!", "Drinks are on the house, partner!", "You're ridin' high now, cowboy."],
+    lose: ['Tough break, partner.', 'Reckon the house got the drop on ya.', "That's the way the tumbleweed rolls.", 'Well, son of a gun.', "Dust yourself off, partner.", "That's a hard trail, friend.", "Reckon luck left town.", "Easy come, easy go, cowboy.", "Well, that's a long ride home.", "The house rustled that one."],
+    dumb: ['Hold your horses, partner!', "You ain't the sharpest spur in the saddlebag.", "That's a mighty strange move, cowboy.", "Partner, that's dumber than a sack of hammers.", "Hold on there, tenderfoot!", "You're diggin' your own grave, cowboy.", "Mercy, even my horse knows better.", "That's a plumb loco move.", "Who raised you, a coyote?", "Easy there, you're gonna lose your boots."],
+    good: ['You got a good head on your shoulders.', 'Wise move, partner.', "Sharp as a new spur, partner.", "Now that's wise as an old owl.", "You play like a seasoned gunslinger.", "Yep, that's the trail.", "Well played, stranger.", "That's a smart cowboy.", "Steady hand, partner.", "Straight shootin', friend."],
+    push: ["Looks like we've got ourselves a standoff.", "Reckon we're square.", "Neither of us flinched.", "A draw, stranger. Same time tomorrow?", "Both of us walk away, partner.", "Nobody's ridin' off rich.", "Dead heat, cowboy.", "Call it a draw, partner.", "Same as we started, friend.", "Tie game, pardner. Deal again."] }
 };
 let talkTimer = null, talkLast = 0, talkRound = { said: 0, dumb: 0, result: false }, ttsVoices = [], ttsPrimed = false;
 function loadVoices() { try { ttsVoices = speechSynthesis.getVoices() || []; } catch (e) {} }
@@ -2054,8 +2133,14 @@ $('stand').addEventListener('click', () => act('stand'));
 $('double').addEventListener('click', () => act('double'));
 $('split').addEventListener('click', () => act('split'));
 $('surrender').addEventListener('click', () => act('surrender'));
-$('hintBtn').addEventListener('click', hint);
-$('hintBtn2').addEventListener('click', hint);
+const hintOrPay = () => { if (locked()) showPaywall(); else hint(); };
+$('hintBtn').addEventListener('click', hintOrPay);
+$('hintBtn2').addEventListener('click', hintOrPay);
+$('countBox').addEventListener('click', showPaywall);
+$('payBuy').addEventListener('click', buyPremium);
+$('payRestore').addEventListener('click', restorePurchases);
+$('payClose').addEventListener('click', () => { $('payOverlay').hidden = true; });
+document.querySelectorAll('#statsPanel summary, #practice summary').forEach(sm => sm.addEventListener('click', e => { if (locked()) { e.preventDefault(); showPaywall(); } }));
 $('insTake').addEventListener('click', () => { if (insuranceResolve) insuranceResolve(true); });
 $('insDecline').addEventListener('click', () => { if (insuranceResolve) insuranceResolve(false); });
 $('soundBtn').addEventListener('click', () => {
@@ -2112,6 +2197,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') $('panels').
 // turning the phone (or resizing) re-draws the chips at the right size
 try { window.matchMedia('(orientation: landscape)').addEventListener('change', () => updateUI()); window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => updateUI(), 150); }); } catch (e) {}
 document.querySelectorAll('#settings select').forEach(s => s.addEventListener('change', readSettings));
+$('adBtn').addEventListener('click', watchAdForChips);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && phase === 'bet' && dailyCheck()) { setMsg('New day - your chips are topped up to $' + fmt(DAILY_CHIPS) + '.'); saveState(); updateUI(); } });
 $('resetBank').addEventListener('click', () => { chips = rules.start; pendingChips = []; lastBet = 0; saveState(); setMsg('Bankroll reset to $' + chips + '.'); updateUI(); });
 $('resetStats').addEventListener('click', () => {
   stats = { decisions: 0, correct: 0, hands: 0, wins: 0, losses: 0, pushes: 0, net: 0, misses: [] };
@@ -2202,6 +2289,8 @@ async function keepAwake() {
 document.addEventListener('visibilitychange', keepAwake);
 document.addEventListener('pointerdown', keepAwake, { passive: true });
 keepAwake();
+applyPremium();
+if (dailyCheck()) { saveState(); setMsg("New day - your chips are topped up to $"+fmt(DAILY_CHIPS)+"."); }
 newShoe();
 applyTheme(rules.theme);      // also builds the chip buttons and redraws
 updateStatsUI();
